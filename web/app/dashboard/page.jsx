@@ -50,10 +50,10 @@ function Sites() {
   return (
     <>
       <AppHeader />
-      <main className="mx-auto max-w-[1180px] px-5 py-10">
+      <main className="mx-auto max-w-[1180px] overflow-x-hidden px-4 py-8 sm:px-5 sm:py-10">
         <h1 className="mb-8 text-3xl font-medium tracking-tight">{t.app.sites}</h1>
-        <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-          <div className="space-y-3">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="min-w-0 space-y-3">
             {sites?.length === 0 && <div className="card p-8 text-center text-sm text-muted">{t.app.empty}</div>}
             {sites?.map((s) => {
               const failing = s.checks.some((c) => c.last_status === "failing");

@@ -21,6 +21,7 @@
 }
 
 html { background: var(--color-ink); color-scheme: dark; }
+html, body { max-width: 100%; overflow-x: clip; }
 body { background: var(--color-ink); color: var(--color-fg); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 
 /* Film grain over everything */

@@ -92,7 +92,7 @@ export function AppHeader() {
   const router = useRouter();
   return (
     <header className="border-b border-line">
-      <div className="mx-auto flex max-w-[1180px] items-center justify-between px-5 py-4">
+      <div className="mx-auto flex max-w-[1180px] items-center justify-between gap-3 px-4 py-4 sm:px-5">
         <Logo href="/dashboard" />
         <div className="flex items-center gap-3">
           <LangSwitch />

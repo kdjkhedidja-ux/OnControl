@@ -105,11 +105,11 @@ function Site() {
   return (
     <>
       <AppHeader />
-      <main className="mx-auto max-w-[1180px] px-5 py-10">
+      <main className="mx-auto max-w-[1180px] overflow-x-hidden px-4 py-8 sm:px-5 sm:py-10">
         <Link href="/dashboard" className="text-sm text-faint hover:text-muted"><span className="inline-block rtl:rotate-180">←</span> {t.app.sites}</Link>
         <div className="mb-8 mt-3 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-medium tracking-tight">{site.name}</h1>
+          <div className="min-w-0">
+            <h1 className="break-words text-2xl font-medium tracking-tight sm:text-3xl">{site.name}</h1>
             <a href={site.url} target="_blank" rel="noreferrer" className="font-mono text-sm text-faint hover:text-muted" dir="ltr">{site.url}</a>
           </div>
           <Button variant="danger" onClick={() => confirm(t.app.confirmDelete) &&
@@ -136,28 +136,28 @@ function Site() {
           </Card>
         )}
 
-        <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
-          <div className="space-y-4">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="min-w-0 space-y-4">
             <Card title={t.app.checks}>
               <ul className="divide-y divide-line">
                 {d.checks.map((c) => (
-                  <li key={c.id} className="flex items-center justify-between gap-3 py-3">
-                    <span className="flex min-w-0 items-center gap-3">
-                      <Dot status={c.last_status} />
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm">{c.name}</span>
-                        <span className="block font-mono text-[11px] uppercase text-faint">{c.kind}</span>
-                      </span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-3">
-                      <span className="text-end">
-                        <span className="block font-mono text-xs text-muted" dir="ltr">{d.latest[c.id]?.detail || "—"}</span>
-                        <span className="block text-[11px] text-faint">{timeAgo(c.last_checked_at, locale) || t.app.never}</span>
-                      </span>
-                      <button type="button" aria-label={t.app.deleteCheck} title={t.app.deleteCheck}
-                        className="rounded-full px-1.5 text-xs text-faint hover:text-bad"
-                        onClick={() => confirm(t.app.confirmDeleteCheck) && run(() => supabase().from("checks").delete().eq("id", c.id))}>✕</button>
-                    </span>
+                  <li key={c.id} className="flex items-start gap-3 py-3">
+                    <span className="mt-1.5"><Dot status={c.last_status} /></span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="min-w-0 truncate text-sm">{c.name}</span>
+                        <span className="shrink-0 text-[11px] text-faint">{timeAgo(c.last_checked_at, locale) || t.app.never}</span>
+                      </div>
+                      <div className="mt-0.5 flex items-baseline justify-between gap-2">
+                        <span className="shrink-0 font-mono text-[11px] uppercase text-faint">{c.kind}</span>
+                        <span className="min-w-0 truncate font-mono text-xs text-muted" dir="ltr" title={d.latest[c.id]?.detail || ""}>
+                          {d.latest[c.id]?.detail || "—"}
+                        </span>
+                      </div>
+                    </div>
+                    <button type="button" aria-label={t.app.deleteCheck} title={t.app.deleteCheck}
+                      className="-me-1 shrink-0 rounded-full px-1.5 py-0.5 text-xs text-faint hover:text-bad"
+                      onClick={() => confirm(t.app.confirmDeleteCheck) && run(() => supabase().from("checks").delete().eq("id", c.id))}>✕</button>
                   </li>
                 ))}
               </ul>
@@ -180,10 +180,10 @@ function Site() {
                   {d.incidents.filter((i) => !i.parent_id).map((i) => (
                     <li key={i.id} className="rounded-xl border border-line p-3">
                       <div className="flex items-center justify-between gap-3">
-                        <span className="flex items-center gap-2 text-sm"><Dot status={i.status === "open" ? "failing" : "ok"} />{i.title}</span>
+                        <span className="flex min-w-0 items-start gap-2 text-sm break-words"><span className="mt-1.5"><Dot status={i.status === "open" ? "failing" : "ok"} /></span><span className="min-w-0">{i.title}</span></span>
                         <span className="shrink-0 text-xs text-faint">{i.status === "open" ? t.app.open_ : t.app.resolved} · {timeAgo(i.started_at, locale)}</span>
                       </div>
-                      {i.ai_diagnosis && <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-muted">🤖 {i.ai_diagnosis}</p>}
+                      {i.ai_diagnosis && <p className="mt-2 whitespace-pre-line break-words text-xs leading-relaxed text-muted">🤖 {i.ai_diagnosis}</p>}
                       {d.incidents.some((c) => c.parent_id === i.id) && (
                         <div className="mt-2 border-t border-line pt-2">
                           <p className="mb-1 text-[11px] text-faint">{t.app.alsoAffected}</p>
@@ -201,7 +201,7 @@ function Site() {
             </Card>
           </div>
 
-          <div className="space-y-4">
+          <div className="min-w-0 space-y-4">
             <Card title={t.app.server}>
               {d.agents.length === 0 && <p className="mb-4 text-sm text-muted">{t.app.noAgent}</p>}
               <ul className="mb-4 space-y-2">
