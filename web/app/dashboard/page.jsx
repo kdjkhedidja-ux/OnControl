@@ -38,6 +38,7 @@ function Sites() {
       if (error) throw error;
       const checks = [{ site_id: site.id, kind: "page", name: "Home page", config: { url }, interval_seconds: 300 }];
       if (url.startsWith("https://")) checks.push({ site_id: site.id, kind: "ssl", name: "SSL certificate", config: { host }, interval_seconds: 3600 });
+      checks.push({ site_id: site.id, kind: "browser", name: "Home page (browser)", config: { url }, interval_seconds: 900 });
       await sb.from("checks").insert(checks);
       await sb.from("notification_channels").insert({ site_id: site.id, kind: "email", target: session.user.email, locale });
       setForm({ name: "", url: "" });

@@ -19,7 +19,7 @@ import httpx
 from . import alerts, config, db
 
 log = logging.getLogger("oncontrol.incidents")
-EXTERNAL = {"api", "page", "ssl"}
+EXTERNAL = {"api", "page", "ssl", "browser"}
 AGENT_KINDS = {"service", "tool", "resource"}
 GRACE_SECONDS = 75
 LANG_NAMES = {"en": "English", "fr": "French", "ar": "Arabic"}

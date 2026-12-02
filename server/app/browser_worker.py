@@ -1,0 +1,156 @@
+"""Browser checks: a real headless Chromium loads the page like a visitor and measures it.
+
+Runs as its own Railway service (heavy: Chromium), sharing the API's code and database.
+Checks of kind "browser" have config:
+  {"url": "...", "max_lcp_ms": 4000, "max_cls": 0.25, "max_load_ms": 10000,
+   "contains": "optional text", "fail_on_js_errors": true}
+"""
+import asyncio
+import ipaddress
+import logging
+import os
+import socket
+import time
+from datetime import datetime, timedelta, timezone
+from urllib.parse import urlparse
+
+from . import config, db, incidents
+
+log = logging.getLogger("oncontrol.browser")
+UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140 Safari/537.36 OnControlBot/0.1"
+TICK = int(os.environ.get("BROWSER_TICK", "30"))
+
+INIT_JS = """
+window.__oc = { lcp: 0, cls: 0 };
+try {
+  new PerformanceObserver(l => { for (const e of l.getEntries()) window.__oc.lcp = e.renderTime || e.loadTime || e.startTime; })
+    .observe({ type: 'largest-contentful-paint', buffered: true });
+  new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__oc.cls += e.value; })
+    .observe({ type: 'layout-shift', buffered: true });
+} catch (e) {}
+"""
+
+
+def _blocked_ip(ip: str) -> bool:
+    a = ipaddress.ip_address(ip)
+    return a.is_private or a.is_loopback or a.is_link_local or a.is_reserved or a.is_multicast or a.is_unspecified
+
+
+def host_is_public(host: str | None) -> bool:
+    """SSRF guard: never let a customer's URL make us browse internal addresses."""
+    if not host or host == "localhost" or host.endswith((".internal", ".local")):
+        return False
+    try:
+        return not any(_blocked_ip(i[4][0]) for i in socket.getaddrinfo(host, None))
+    except (OSError, ValueError):
+        return False
+
+
+def _literal_private(host: str | None) -> bool:
+    try:
+        return _blocked_ip(host or "")
+    except ValueError:
+        return bool(host) and (host == "localhost" or host.endswith((".internal", ".local")))
+
+
+async def run_check(browser, cfg: dict) -> dict:
+    url = cfg["url"]
+    if not await asyncio.to_thread(host_is_public, urlparse(url).hostname):
+        return {"ok": False, "detail": "Blocked: URL resolves to a private address"}
+    ctx = await browser.new_context(viewport={"width": 1366, "height": 768}, user_agent=UA, ignore_https_errors=False)
+    page = await ctx.new_page()
+    js_errors, console_errors, failed = [], [], []
+    origin = urlparse(url).hostname
+    page.on("pageerror", lambda e: js_errors.append(str(e)[:200]))
+    page.on("console", lambda m: m.type == "error" and console_errors.append(m.text[:200]))
+    page.on("response", lambda r: r.status >= 400 and failed.append(f"{r.status} {r.url[:140]}"))
+    page.on("requestfailed", lambda r: failed.append(f"{r.failure or 'failed'} {r.url[:140]}"))
+
+    async def guard(route):  # block sub-requests to internal hosts too
+        if _literal_private(urlparse(route.request.url).hostname):
+            await route.abort()
+        else:
+            await route.continue_()
+    await page.route("**/*", guard)
+    await page.add_init_script(INIT_JS)
+
+    try:
+        t0 = time.monotonic()
+        resp = await page.goto(url, wait_until="load", timeout=cfg.get("timeout_ms", 30000))
+        load_ms = int((time.monotonic() - t0) * 1000)
+        await page.wait_for_timeout(2500)  # let LCP/CLS settle
+        m = await page.evaluate("""() => {
+          const n = performance.getEntriesByType('navigation')[0] || {};
+          return { lcp: Math.round(window.__oc?.lcp || 0), cls: Math.round((window.__oc?.cls || 0) * 1000) / 1000,
+                   ttfb: Math.round(n.responseStart || 0), requests: performance.getEntriesByType('resource').length,
+                   title: document.title.slice(0, 120) };
+        }""")
+        body = await page.content() if cfg.get("contains") else ""
+        status = resp.status if resp else 0
+    except Exception as e:
+        await ctx.close()
+        return {"ok": False, "detail": f"{type(e).__name__}: {str(e).splitlines()[0][:200]}"}
+    await ctx.close()
+
+    data = {**m, "load_ms": load_ms, "status": status, "js_errors": js_errors[:5],
+            "console_errors": console_errors[:5], "failed_requests": failed[:10]}
+    problems = []
+    if status >= 400:
+        problems.append(f"HTTP {status}")
+    if cfg.get("contains") and cfg["contains"] not in body:
+        problems.append(f"missing '{cfg['contains']}'")
+    if cfg.get("fail_on_js_errors", True) and js_errors:
+        problems.append(f"{len(js_errors)} JS error(s): {js_errors[0][:80]}")
+    own_failed = [f for f in failed if origin and origin in f]
+    if own_failed:
+        problems.append(f"{len(own_failed)} broken resource(s): {own_failed[0][:80]}")
+    if m["lcp"] and m["lcp"] > cfg.get("max_lcp_ms", 4000):
+        problems.append(f"slow LCP {m['lcp'] / 1000:.1f} s")
+    if m["cls"] > cfg.get("max_cls", 0.25):
+        problems.append(f"layout shift CLS {m['cls']}")
+    if load_ms > cfg.get("max_load_ms", 10000):
+        problems.append(f"slow load {load_ms / 1000:.1f} s")
+
+    summary = f"LCP {m['lcp'] / 1000:.1f} s · CLS {m['cls']} · load {load_ms / 1000:.1f} s"
+    return {"ok": not problems, "detail": ("; ".join(problems) if problems else summary)[:480],
+            "latency_ms": load_ms, "data": data}
+
+
+def _due(c: dict, now: datetime) -> bool:
+    last = c.get("last_checked_at")
+    return not last or datetime.fromisoformat(last) + timedelta(seconds=c["interval_seconds"]) <= now
+
+
+async def loop():
+    from playwright.async_api import async_playwright
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None,
+                                           args=["--no-sandbox", "--disable-dev-shm-usage"])
+        log.info("browser worker started")
+        while True:
+            try:
+                now = datetime.now(timezone.utc)
+                rows = await db.select("checks", {"enabled": "eq.true", "kind": "eq.browser",
+                                                  "select": "id,site_id,kind,name,config,interval_seconds,last_checked_at,sites(id,name,url)"})
+                for c in [r for r in rows if _due(r, now)]:
+                    try:
+                        result = await run_check(browser, c["config"])
+                        await incidents.record(c["sites"], c, result)
+                        log.info("browser check %s: %s", c["name"], result["detail"][:120])
+                    except Exception:
+                        log.exception("browser check %s failed to run", c["id"])
+                if not browser.is_connected():
+                    raise RuntimeError("browser disconnected")
+            except RuntimeError:
+                raise
+            except Exception:
+                log.exception("browser tick failed")
+            await asyncio.sleep(TICK)
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    if not (config.SUPABASE_URL and config.SUPABASE_SECRET_KEY):
+        raise SystemExit("SUPABASE_URL / SUPABASE_SECRET_KEY missing")
+    asyncio.run(loop())

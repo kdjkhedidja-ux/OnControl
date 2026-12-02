@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { I18nProvider, LOCALES, useI18n } from "../../../../components/i18n";
 import { AppHeader, Button, Card, ConfirmProvider, Dot, Dropdown, Input, LangMenu, timeAgo, useConfirm, useSession } from "../../../../components/ui";
 import { API_URL, supabase } from "../../../../lib/supabase";
-import { IconAlertTriangle, IconArrowLeft, IconCheck, IconCornerDownRight, IconHash, IconMail, IconMessage,
+import { IconAlertTriangle, IconApi, IconArrowLeft, IconBrowser, IconCheck, IconCornerDownRight, IconHash, IconMail, IconMessage,
   IconMessageCircle, IconSend, IconSparkles, IconWebhook, IconX } from "@tabler/icons-react";
 
 const MODES = ["monitor", "approve", "auto"];
@@ -22,7 +22,7 @@ function Site() {
   const [d, setD] = useState(null);
   const [install, setInstall] = useState(null);
   const [copied, setCopied] = useState(false);
-  const [api, setApi] = useState({ name: "", url: "", method: "GET", expected_status: 200 });
+  const [api, setApi] = useState({ type: "api", name: "", url: "", method: "GET", expected_status: 200 });
   const [chan, setChan] = useState({ kind: "telegram", target: "" });
   const [err, setErr] = useState(null);
   const [fix, setFix] = useState("");
@@ -66,9 +66,12 @@ function Site() {
 
   const addApi = (e) => {
     e.preventDefault();
-    run(() => supabase().from("checks").insert({ site_id: id, kind: "api", name: api.name || api.url, interval_seconds: 120,
-      config: { url: api.url, method: api.method, expected_status: Number(api.expected_status) || 200 } }))
-      .then(() => setApi({ name: "", url: "", method: "GET", expected_status: 200 }));
+    const row = api.type === "browser"
+      ? { site_id: id, kind: "browser", name: api.name || api.url, interval_seconds: 900, config: { url: api.url } }
+      : { site_id: id, kind: "api", name: api.name || api.url, interval_seconds: 120,
+          config: { url: api.url, method: api.method, expected_status: Number(api.expected_status) || 200 } };
+    run(() => supabase().from("checks").insert(row))
+      .then(() => setApi({ type: api.type, name: "", url: "", method: "GET", expected_status: 200 }));
   };
 
   const addChannel = (e) => {
@@ -176,14 +179,23 @@ function Site() {
                   </li>
                 ))}
               </ul>
-              <form onSubmit={addApi} className="mt-4 grid gap-2 border-t border-line pt-4 sm:grid-cols-[1fr_2fr_90px_80px_auto]">
-                <Input placeholder={t.app.checkName} value={api.name}
-                  onChange={(e) => setApi({ ...api, name: e.target.value })} />
-                <Input required dir="ltr" placeholder={`${site.url}/api/health`} value={api.url} onChange={(e) => setApi({ ...api, url: e.target.value })} />
-                <Dropdown full value={api.method} label={t.app.method} onChange={(v) => setApi({ ...api, method: v })}
-                  options={["GET", "POST", "HEAD", "PUT"].map((m) => ({ value: m, label: m }))} />
-                <Input type="number" aria-label={t.app.expected} value={api.expected_status} onChange={(e) => setApi({ ...api, expected_status: e.target.value })} />
-                <Button type="submit" variant="ghost">{t.app.addApi}</Button>
+              <form onSubmit={addApi} className="mt-4 space-y-2 border-t border-line pt-4">
+                <Dropdown full value={api.type} label={t.app.checkType} onChange={(v) => setApi({ ...api, type: v })}
+                  options={[{ value: "api", label: t.app.typeApi, icon: IconApi }, { value: "browser", label: t.app.typeBrowser, icon: IconBrowser }]} />
+                {api.type === "browser" && <p className="text-xs text-muted">{t.app.browserHelp}</p>}
+                <div className={`grid gap-2 ${api.type === "api" ? "sm:grid-cols-[1fr_2fr_100px_80px]" : "sm:grid-cols-[1fr_2fr]"}`}>
+                  <Input placeholder={t.app.checkName} value={api.name} onChange={(e) => setApi({ ...api, name: e.target.value })} />
+                  <Input required dir="ltr" placeholder={api.type === "api" ? `${site.url}/api/health` : `${site.url}/checkout`} value={api.url}
+                    onChange={(e) => setApi({ ...api, url: e.target.value })} />
+                  {api.type === "api" && (
+                    <>
+                      <Dropdown full value={api.method} label={t.app.method} onChange={(v) => setApi({ ...api, method: v })}
+                        options={["GET", "POST", "HEAD", "PUT"].map((m) => ({ value: m, label: m }))} />
+                      <Input type="number" aria-label={t.app.expected} value={api.expected_status} onChange={(e) => setApi({ ...api, expected_status: e.target.value })} />
+                    </>
+                  )}
+                </div>
+                <Button type="submit" variant="ghost" className="w-full">{api.type === "api" ? t.app.addApi : t.app.addBrowser}</Button>
               </form>
             </Card>
 
