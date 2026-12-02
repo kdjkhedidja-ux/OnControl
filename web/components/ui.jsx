@@ -28,8 +28,8 @@ async function saveAlertLanguage(locale) {
   } catch {}
 }
 
-/** Pill button showing the current language; the list opens anchored under it and closes on pick. */
-export function LangMenu({ value, onChange, label, small = false }) {
+/** The one dropdown used across the site: a pill/field button with the list anchored under it. */
+export function Dropdown({ value, options, onChange, label, small = false, full = false, placeholder = "—", mono = false }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const btn = useRef(null);
@@ -41,23 +41,24 @@ export function LangMenu({ value, onChange, label, small = false }) {
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", esc); };
   }, [open]);
-  const pick = (k) => { setOpen(false); btn.current?.focus(); if (k !== value) onChange(k); };
+  const pick = (v) => { setOpen(false); btn.current?.focus(); if (v !== value) onChange(v); };
+  const current = options.find((o) => o.value === value);
   const size = small ? "px-3 py-1 text-xs" : "px-4 py-2 text-sm";
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className={`relative ${full ? "w-full" : ""}`}>
       <button ref={btn} type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={label}
         onClick={() => setOpen((o) => !o)}
-        className={`rounded-full border border-line-strong font-medium transition-colors hover:bg-white hover:text-black ${size} ${open ? "bg-white text-black" : ""}`}>
-        {LOCALES[value]?.label || value}
+        className={`rounded-full border border-line-strong font-medium transition-colors hover:bg-white hover:text-black ${size} ${full ? "w-full text-start" : ""} ${mono ? "font-mono" : ""} ${open ? "bg-white text-black" : ""} ${current ? "" : "text-muted"}`}>
+        <span dir={current?.dir || (mono ? "ltr" : undefined)}>{current ? current.label : placeholder}</span>
       </button>
       {open && (
         <ul role="listbox" aria-label={label}
-          className="absolute end-0 top-full z-50 mt-2 min-w-[150px] overflow-hidden rounded-2xl border border-line-strong bg-[#0c0c0e] p-1 shadow-[0_12px_40px_rgb(0_0_0/.6)]">
-          {Object.entries(LOCALES).map(([k, v]) => (
-            <li key={k} role="option" aria-selected={k === value}>
-              <button type="button" onClick={() => pick(k)} dir={v.dir}
-                className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-start text-sm transition-colors hover:bg-white/10 ${k === value ? "text-fg" : "text-muted"}`}>
-                <span>{v.label}</span>{k === value && <span className="text-xs">✓</span>}
+          className={`absolute end-0 top-full z-50 mt-2 max-h-72 overflow-auto rounded-2xl border border-line-strong bg-[#0c0c0e] p-1 shadow-[0_12px_40px_rgb(0_0_0/.6)] ${full ? "start-0" : "min-w-[150px]"}`}>
+          {options.map((o) => (
+            <li key={o.value} role="option" aria-selected={o.value === value}>
+              <button type="button" onClick={() => pick(o.value)} dir={o.dir || (mono ? "ltr" : undefined)}
+                className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-start text-sm transition-colors hover:bg-white/10 ${o.value === value ? "text-fg" : "text-muted"} ${mono ? "font-mono" : ""}`}>
+                <span>{o.label}</span>{o.value === value && <span className="text-xs">✓</span>}
               </button>
             </li>
           ))}
@@ -65,6 +66,12 @@ export function LangMenu({ value, onChange, label, small = false }) {
       )}
     </div>
   );
+}
+
+const LANG_OPTIONS = Object.entries(LOCALES).map(([k, v]) => ({ value: k, label: v.label, dir: v.dir }));
+
+export function LangMenu({ value, onChange, label, small = false }) {
+  return <Dropdown value={value} options={LANG_OPTIONS} onChange={onChange} label={label} small={small} />;
 }
 
 export function LangSwitch() {

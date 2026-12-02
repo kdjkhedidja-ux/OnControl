@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { I18nProvider, LOCALES, useI18n } from "../../../../components/i18n";
-import { AppHeader, Button, Card, Dot, Input, LangMenu, timeAgo, useSession } from "../../../../components/ui";
+import { AppHeader, Button, Card, Dot, Dropdown, Input, LangMenu, timeAgo, useSession } from "../../../../components/ui";
 import { API_URL, supabase } from "../../../../lib/supabase";
 
 const MODES = ["monitor", "approve", "auto"];
@@ -176,10 +176,8 @@ function Site() {
                 <Input placeholder={t.app.checkName} value={api.name}
                   onChange={(e) => setApi({ ...api, name: e.target.value })} />
                 <Input required dir="ltr" placeholder={`${site.url}/api/health`} value={api.url} onChange={(e) => setApi({ ...api, url: e.target.value })} />
-                <select value={api.method} onChange={(e) => setApi({ ...api, method: e.target.value })}
-                  className="rounded-xl border border-line bg-black px-2 text-sm" aria-label={t.app.method}>
-                  {["GET", "POST", "HEAD", "PUT"].map((m) => <option key={m}>{m}</option>)}
-                </select>
+                <Dropdown full value={api.method} label={t.app.method} onChange={(v) => setApi({ ...api, method: v })}
+                  options={["GET", "POST", "HEAD", "PUT"].map((m) => ({ value: m, label: m }))} />
                 <Input type="number" aria-label={t.app.expected} value={api.expected_status} onChange={(e) => setApi({ ...api, expected_status: e.target.value })} />
                 <Button type="submit" variant="ghost">{t.app.addApi}</Button>
               </form>
@@ -229,11 +227,9 @@ function Site() {
                   <div className="mb-4 border-b border-line pb-4">
                     <p className="mb-2 text-xs text-faint">{t.app.runFix}</p>
                     <div className="flex gap-2">
-                      <select value={fix} onChange={(e) => setFix(e.target.value)} dir="ltr"
-                        className="min-w-0 flex-1 rounded-xl border border-line bg-black px-3 py-2 font-mono text-xs">
-                        <option value="">—</option>
-                        {acts.map((a) => <option key={a} value={a}>{a}</option>)}
-                      </select>
+                      <div className="min-w-0 flex-1">
+                        <Dropdown full mono value={fix} label={t.app.runFix} onChange={setFix} options={acts.map((a) => ({ value: a, label: a }))} />
+                      </div>
                       <Button variant="ghost" disabled={!fix} onClick={() => confirm(`${t.app.runConfirm} ${fix}`) && runFix()}>{t.app.run}</Button>
                     </div>
                     {fixMsg && <p className="mt-2 text-xs text-ok">{fixMsg}</p>}
@@ -301,11 +297,8 @@ function Site() {
                 </div>
               )}
               <form onSubmit={addChannel} className="space-y-2">
-                <select value={chan.kind} onChange={(e) => setChan({ kind: e.target.value, target: "" })}
-                  className="w-full rounded-xl border border-line bg-black px-3 py-2 text-sm">
-                  <option value="telegram">Telegram</option><option value="email">Email</option>
-                  <option value="discord">Discord</option><option value="slack">Slack</option><option value="webhook">Webhook</option>
-                </select>
+                <Dropdown full value={chan.kind} label={t.app.alerts} onChange={(v) => setChan({ kind: v, target: "" })}
+                  options={["telegram", "email", "discord", "slack", "webhook"].map((k) => ({ value: k, label: `${ICON[k]}  ${k === "email" ? "Email" : k[0].toUpperCase() + k.slice(1)}` }))} />
                 {chan.kind === "telegram" ? (
                   <>
                     <p className="text-xs text-muted">{t.app.telegramHelp}</p>
