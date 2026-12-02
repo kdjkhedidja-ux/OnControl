@@ -116,12 +116,17 @@ async def send_whatsapp(to: str, body: str):
                 json={"messaging_product": "whatsapp", "to": to.lstrip("+"), "type": "text", "text": {"body": body[:4000]}})
 
 
+async def account_locale(site_id: str) -> str:
+    from .incidents import owner_locale  # the site owner's account language is the single source of truth
+    return await owner_locale(site_id)
+
+
 async def notify(site: dict, check_name: str, kind: str, detail: str, diagnosis: str | None = None,
                  related: list[str] | None = None):
     channels = await db.select("notification_channels",
                                {"site_id": f"eq.{site['id']}", "enabled": "eq.true", "select": "*"})
+    loc = await account_locale(site["id"]) if channels else "en"
     for ch in channels:
-        loc = ch.get("locale", "en")
         subject, body = render(loc, kind, site["name"], check_name, detail, diagnosis, related)
         try:
             k = ch["kind"]
@@ -171,8 +176,8 @@ async def notify_action(site: dict, action: dict, kind: str):
     """kind: approval | queued | executed | failed | none"""
     channels = await db.select("notification_channels",
                                {"site_id": f"eq.{site['id']}", "enabled": "eq.true", "select": "*"})
+    loc = await account_locale(site["id"]) if channels else "en"
     for ch in channels:
-        loc = ch.get("locale", "en")
         a = A.get(loc, A["en"])
         subject = a[kind].format(site=site["name"], action=action["action_id"])
         lines = []

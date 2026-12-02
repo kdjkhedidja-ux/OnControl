@@ -171,6 +171,7 @@
     "runFix": "Run a fix (from this server's allowlist)",
     "run": "Run",
     "runConfirm": "Run on your server:",
-    "fixSent": "Sent — the agent will run it within a minute."
+    "fixSent": "Sent — the agent will run it within a minute.",
+    "alertLanguage": "Alert language"
   }
 }

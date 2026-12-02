@@ -9,6 +9,7 @@ async def fake_tg(m, p): tg_calls.append((m, p)); return {"ok": True}
 async def fake_post(url, **kw): posts.append((url, kw.get("json")))
 telegram.tg = fake_tg; alerts._post = fake_post
 c, S = F.c, F.S
+S["profiles"] = [{"id": "user-1", "locale": "fr"}]
 S["notification_channels"] = [{"id": "tg", "site_id": "site-1", "kind": "telegram", "target": "555", "locale": "fr", "enabled": True}]
 S["remediation_policies"] = [{"site_id": "site-1", "mode": "approve", "max_actions_per_hour": 5}]
 S["remediation_actions"].clear(); S["incidents"].clear()

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { I18nProvider, useI18n } from "../../../../components/i18n";
+import { I18nProvider, LOCALES, useI18n } from "../../../../components/i18n";
 import { AppHeader, Button, Card, Dot, Input, timeAgo, useSession } from "../../../../components/ui";
 import { API_URL, supabase } from "../../../../lib/supabase";
 
@@ -23,6 +23,8 @@ function Site() {
   const [err, setErr] = useState(null);
   const [fix, setFix] = useState("");
   const [fixMsg, setFixMsg] = useState(null);
+  const [alertLang, setAlertLang] = useState(null);
+  const [langSaved, setLangSaved] = useState(false);
 
   const load = useCallback(async () => {
     const sb = supabase();
@@ -37,6 +39,8 @@ function Site() {
       sb.from("remediation_actions").select("*").eq("site_id", id).order("requested_at", { ascending: false }).limit(10),
     ]);
     if (site.error) return router.replace("/dashboard");
+    const prof = await sb.from("profiles").select("locale").eq("id", (await sb.auth.getUser()).data.user?.id).single();
+    if (prof.data) setAlertLang(prof.data.locale);
     const latest = {};
     for (const r of results.data || []) if (!latest[r.check_id]) latest[r.check_id] = r;
     setD({ site: site.data, checks: checks.data || [], latest, incidents: incidents.data || [], agents: agents.data || [],
@@ -67,6 +71,13 @@ function Site() {
     e.preventDefault();
     run(() => supabase().from("notification_channels").insert({ site_id: id, kind: chan.kind, target: chan.target.trim(), locale }))
       .then(() => setChan({ ...chan, target: "" }));
+  };
+
+  const saveAlertLang = async (v) => {
+    setAlertLang(v); setLangSaved(false); setErr(null);
+    const { error } = await supabase().from("profiles").update({ locale: v }).eq("id", session.user.id);
+    if (error) return setErr(error.message);
+    setLangSaved(true); setTimeout(() => setLangSaved(false), 2500);
   };
 
   const connectTelegram = async () => {
@@ -283,6 +294,15 @@ function Site() {
                   </li>
                 ))}
               </ul>
+              {alertLang && (
+                <label className="mb-3 flex items-center justify-between gap-3 border-b border-line pb-3 text-xs text-muted">
+                  <span>{t.app.alertLanguage}{langSaved && <span className="ms-2 text-ok">✓</span>}</span>
+                  <select value={alertLang} onChange={(e) => saveAlertLang(e.target.value)}
+                    className="rounded-full border border-line bg-black px-3 py-1 text-xs text-fg">
+                    {Object.entries(LOCALES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                  </select>
+                </label>
+              )}
               <form onSubmit={addChannel} className="space-y-2">
                 <select value={chan.kind} onChange={(e) => setChan({ kind: e.target.value, target: "" })}
                   className="w-full rounded-xl border border-line bg-black px-3 py-2 text-sm">

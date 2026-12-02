@@ -25,7 +25,6 @@ async function saveAlertLanguage(locale) {
     const uid = data.session?.user?.id;
     if (!uid) return;
     await sb.from("profiles").update({ locale }).eq("id", uid);
-    await sb.from("notification_channels").update({ locale }).not("id", "is", null); // RLS: own sites only
   } catch {}
 }
 

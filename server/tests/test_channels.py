@@ -51,3 +51,12 @@ fails = [a["details"]["channel"] for a in F.S["audit_log"] if a["event"] == "ale
 print("blocked (SSRF/allowlist):", fails); assert sorted(fails) == ["discord", "webhook"]
 tgmsg = next(j for u, j in posts if "telegram" in u); assert "Ouvrir" in tgmsg["reply_markup"]["inline_keyboard"][0][0]["text"]
 print("channels ✔")
+
+# account language wins over a stale per-channel locale
+F.S["profiles"] = [{"id": "user-1", "locale": "ar"}]
+posts.clear()
+F.S["notification_channels"] = [{"id": "t", "site_id": "site-1", "kind": "telegram", "target": "555", "locale": "fr", "enabled": True}]
+asyncio.run(alerts.notify({"id": "site-1", "name": "Shop", "url": "https://shop"}, "nginx", "down", "inactive"))
+txt = [j for u, j in posts if "telegram" in u][-1]["text"]
+assert "عطل" in txt, txt
+print("account language ✔ (profile ar beats channel fr)")

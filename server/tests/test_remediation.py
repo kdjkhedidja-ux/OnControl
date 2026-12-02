@@ -13,6 +13,7 @@ async def fake_ai(site, check, result, actions, lang="English"):
     assert "restart_nginx" in actions; return picked
 remediation.ask_ai = fake_ai
 for t in ("remediation_policies", "profiles", "telegram_link_codes"): F.S.setdefault(t, [])
+F.S["profiles"] = [{"id": "user-1", "locale": "fr"}]
 F.S["notification_channels"] = [{"id": "tg", "site_id": "site-1", "kind": "telegram", "target": "555", "locale": "fr", "enabled": True}]
 F.S["remediation_policies"] = [{"site_id": "site-1", "mode": "approve", "max_actions_per_hour": 5}]
 F.S["remediation_actions"] = []; F.S["incidents"] = []

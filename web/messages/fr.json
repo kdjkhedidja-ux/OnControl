@@ -171,6 +171,7 @@
     "runFix": "Lancer un correctif (liste autorisée du serveur)",
     "run": "Lancer",
     "runConfirm": "Exécuter sur votre serveur :",
-    "fixSent": "Envoyé — l’agent l’exécutera d’ici une minute."
+    "fixSent": "Envoyé — l’agent l’exécutera d’ici une minute.",
+    "alertLanguage": "Langue des alertes"
   }
 }
