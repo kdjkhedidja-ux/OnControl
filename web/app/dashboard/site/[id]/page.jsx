@@ -5,10 +5,32 @@ import { useCallback, useEffect, useState } from "react";
 import { I18nProvider, LOCALES, useI18n } from "../../../../components/i18n";
 import { AppHeader, Button, Card, ConfirmProvider, Dot, Dropdown, Input, LangMenu, timeAgo, useConfirm, useSession } from "../../../../components/ui";
 import { API_URL, supabase } from "../../../../lib/supabase";
-import { IconAlertTriangle, IconApi, IconArrowLeft, IconBrowser, IconRoute, IconCheck, IconCornerDownRight, IconHash, IconMail, IconMessage,
+import { IconAlertTriangle, IconApi, IconArrowLeft, IconBrowser, IconRoute, IconPhoto, IconCheck, IconCornerDownRight, IconHash, IconMail, IconMessage,
   IconMessageCircle, IconSend, IconSparkles, IconWebhook, IconX } from "@tabler/icons-react";
 
 const MODES = ["monitor", "approve", "auto"];
+
+function Screenshot({ siteId, checkId, t }) {
+  const [url, setUrl] = useState(null);
+  const [state, setState] = useState("idle");
+  const toggle = async () => {
+    if (url) return setUrl(null);
+    setState("loading");
+    const { data } = await supabase().storage.from("screenshots").createSignedUrl(`${siteId}/${checkId}/last.jpg`, 300);
+    if (data?.signedUrl) { setUrl(`${data.signedUrl}&t=${Date.now()}`); setState("idle"); } else setState("none");
+  };
+  return (
+    <div className="mt-2">
+      <button type="button" onClick={toggle} disabled={state === "none"}
+        className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-xs text-muted hover:text-fg disabled:opacity-50">
+        <IconPhoto size={14} stroke={1.6} aria-hidden="true" />
+        {state === "none" ? t.app.noScreenshot : url ? t.app.hideScreenshot : t.app.showScreenshot}
+      </button>
+      {url && <a href={url} target="_blank" rel="noreferrer"><img src={url} alt={t.app.showScreenshot}
+        className="mt-2 w-full rounded-lg border border-line" /></a>}
+    </div>
+  );
+}
 
 function StepText({ st, t }) {
   const j = t.app.journey;
@@ -271,6 +293,7 @@ function Site() {
                         <span className="flex min-w-0 items-start gap-2 text-sm break-words"><span className="mt-1.5"><Dot status={i.status === "open" ? "failing" : "ok"} /></span><span className="min-w-0">{i.title}</span></span>
                         <span className="shrink-0 text-xs text-faint">{i.status === "open" ? t.app.open_ : t.app.resolved} · {timeAgo(i.started_at, locale)}</span>
                       </div>
+                      {i.status === "open" && d.checks.find((c) => c.id === i.check_id)?.kind === "browser" && <Screenshot siteId={id} checkId={i.check_id} t={t} />}
                       {i.ai_diagnosis && <p className="mt-2 flex items-start gap-1.5 whitespace-pre-line break-words text-xs leading-relaxed text-muted"><IconSparkles size={14} stroke={1.6} className="mt-0.5 shrink-0" aria-hidden="true" /><span className="min-w-0">{i.ai_diagnosis}</span></p>}
                       {d.incidents.some((c) => c.parent_id === i.id) && (
                         <div className="mt-2 border-t border-line pt-2">

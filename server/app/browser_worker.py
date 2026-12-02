@@ -138,7 +138,55 @@ async def locate(page, target: str, timeout_ms: int = 10000, field: bool = False
         await page.wait_for_timeout(300)
 
 
-async def run_steps(page, steps: list[dict]) -> tuple[bool, str]:
+COVER_JS = r"""e => {
+  const r = e.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const top = document.elementFromPoint(x, y);
+  if (!top || top === e || e.contains(top) || top.contains(e)) return null;
+  const cls = (typeof top.className === 'string' ? top.className : '').trim().split(/\s+/).slice(0, 2).join('.');
+  const txt = (top.innerText || top.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 30);
+  return top.tagName.toLowerCase() + (top.id ? '#' + top.id : '') + (cls ? '.' + cls : '') + (txt ? ` "${txt}"` : '');
+}"""
+
+
+async def smart_click(page, target: str) -> str | None:
+    """Click like a patient user. Returns None, or a note when the click needed help.
+    1) normal click; 2) re-find the element (SPA re-render) and retry; 3) press Escape to close a stray
+    popup/drawer and retry; 4) last resort: script click, reported as a note naming what covers the element."""
+    el = await locate(page, target)
+    try:
+        await el.click(timeout=4000)
+        return None
+    except Exception:
+        pass
+    el = await locate(page, target, timeout_ms=4000)
+    try:
+        await el.scroll_into_view_if_needed(timeout=2000)
+        await el.click(timeout=3000)
+        return None
+    except Exception:
+        pass
+    covered = None
+    try:
+        covered = await el.evaluate(COVER_JS)
+    except Exception:
+        pass
+    if covered:
+        await page.keyboard.press("Escape")
+        await page.wait_for_timeout(400)
+        try:
+            el = await locate(page, target, timeout_ms=3000)
+            await el.click(timeout=3000)
+            return f"'{target[:40]}' was covered by {covered}; closed it with Escape"
+        except Exception:
+            pass
+    el = await locate(page, target, timeout_ms=3000)
+    await el.evaluate("e => e.click()")
+    return (f"'{target[:40]}' is covered by {covered} (a visitor may not be able to click it); clicked it by script"
+            if covered else f"'{target[:40]}' never stopped moving or re-rendering; clicked it by script")
+
+
+async def run_steps(page, steps: list[dict], notes: list | None = None) -> tuple[bool, str]:
+    notes = notes if notes is not None else []
     for n, st in enumerate(steps, 1):
         try:
             a = st["action"]
@@ -148,7 +196,9 @@ async def run_steps(page, steps: list[dict]) -> tuple[bool, str]:
                     raise LookupError(problem)
                 await page.goto(st["url"], wait_until="load", timeout=30000)
             elif a == "click":
-                await (await locate(page, st["target"])).click(timeout=10000)
+                note = await smart_click(page, st["target"])
+                if note:
+                    notes.append(f"step {n}: {note}")
                 await page.wait_for_load_state("load", timeout=15000)
             elif a == "fill":
                 await (await locate(page, st["target"], field=True)).fill(st["value"], timeout=10000)
@@ -236,18 +286,20 @@ async def run_check(browser, cfg: dict) -> dict:
         }""")
         body = await page.content() if cfg.get("contains") else ""
         status = resp.status if resp else 0
-        journey_ok, journey_msg, journey_ms = True, "", 0
+        journey_ok, journey_msg, journey_ms, notes = True, "", 0, []
         if cfg.get("steps"):
             t1 = time.monotonic()
-            journey_ok, journey_msg = await run_steps(page, validate_steps(cfg["steps"]))
+            journey_ok, journey_msg = await run_steps(page, validate_steps(cfg["steps"]), notes)
             journey_ms = int((time.monotonic() - t1) * 1000)
     except Exception as e:
+        shot = await _screenshot(page)
         await ctx.close()
-        return {"ok": False, "detail": f"{type(e).__name__}: {str(e).splitlines()[0][:200]}"}
+        return {"ok": False, "detail": f"{type(e).__name__}: {str(e).splitlines()[0][:200]}", "_shot": shot}
+    shot = None if journey_ok else await _screenshot(page)
     await ctx.close()
 
     data = {**m, "load_ms": load_ms, "status": status, "journey_ms": journey_ms, "js_errors": js_errors[:5],
-            "console_errors": console_errors[:5], "failed_requests": failed[:10]}
+            "console_errors": console_errors[:5], "failed_requests": failed[:10], "notes": notes[:5]}
     problems = []
     if not journey_ok:
         problems.append(journey_msg)
@@ -270,8 +322,17 @@ async def run_check(browser, cfg: dict) -> dict:
     summary = f"LCP {m['lcp'] / 1000:.1f} s · CLS {m['cls']} · load {load_ms / 1000:.1f} s"
     if cfg.get("steps"):
         summary = f"{len(cfg['steps'])} steps passed in {journey_ms / 1000:.1f} s · " + summary
+        if notes:
+            summary += " · note: " + "; ".join(notes)
     return {"ok": not problems, "detail": ("; ".join(problems) if problems else summary)[:480],
-            "latency_ms": load_ms, "data": data}
+            "latency_ms": load_ms, "data": data, "_shot": shot}
+
+
+async def _screenshot(page) -> bytes | None:
+    try:
+        return await page.screenshot(type="jpeg", quality=60, timeout=5000)
+    except Exception:
+        return None
 
 
 def _due(c: dict, now: datetime) -> bool:
@@ -293,6 +354,12 @@ async def loop():
                 for c in [r for r in rows if _due(r, now)]:
                     try:
                         result = await run_check(browser, c["config"])
+                        shot = result.pop("_shot", None)
+                        if shot and not result["ok"]:
+                            path = f"{c['site_id']}/{c['id']}/last.jpg"
+                            if await db.upload_object("screenshots", path, shot, "image/jpeg"):
+                                result["data"] = {**(result.get("data") or {}), "screenshot": path,
+                                                  "screenshot_at": now.isoformat()}
                         await incidents.record(c["sites"], c, result)
                         log.info("browser check %s: %s", c["name"], result["detail"][:120])
                     except Exception:

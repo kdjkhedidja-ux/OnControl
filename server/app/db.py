@@ -52,3 +52,12 @@ async def audit(site_id: str | None, actor: str, event: str, details: dict | Non
                      returning=False)
     except httpx.HTTPError:
         pass
+
+
+async def upload_object(bucket: str, path: str, data: bytes, content_type: str) -> bool:
+    """Upsert a file in Supabase Storage (service key)."""
+    async with httpx.AsyncClient(timeout=20) as c:
+        r = await c.post(f"{config.SUPABASE_URL}/storage/v1/object/{bucket}/{path}", content=data,
+                         headers={"apikey": config.SUPABASE_SECRET_KEY, "Authorization": f"Bearer {config.SUPABASE_SECRET_KEY}",
+                                  "Content-Type": content_type, "x-upsert": "true", "Cache-Control": "no-cache"})
+        return r.status_code < 300

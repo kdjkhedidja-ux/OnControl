@@ -197,6 +197,9 @@
       "see": "See",
       "url": "URL contains",
       "wait": "Wait"
-    }
+    },
+    "showScreenshot": "What the browser saw",
+    "hideScreenshot": "Hide screenshot",
+    "noScreenshot": "No screenshot yet"
   }
 }
