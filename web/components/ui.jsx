@@ -17,12 +17,24 @@ export function Logo({ href = "/" }) {
   );
 }
 
+/** An explicit language change also becomes the language of alerts (account + every alert channel). */
+async function saveAlertLanguage(locale) {
+  try {
+    const sb = supabase();
+    const { data } = await sb.auth.getSession();
+    const uid = data.session?.user?.id;
+    if (!uid) return;
+    await sb.from("profiles").update({ locale }).eq("id", uid);
+    await sb.from("notification_channels").update({ locale }).not("id", "is", null); // RLS: own sites only
+  } catch {}
+}
+
 export function LangSwitch() {
   const { locale, setLocale, t } = useI18n();
   return (
     <label className="relative text-sm text-muted">
       <span className="sr-only">{t.nav.language}</span>
-      <select value={locale} onChange={(e) => setLocale(e.target.value)}
+      <select value={locale} onChange={(e) => { setLocale(e.target.value); saveAlertLanguage(e.target.value); }}
         className="cursor-pointer appearance-none rounded-full border border-line bg-transparent py-1.5 ps-3 pe-7 hover:text-fg">
         {Object.entries(LOCALES).map(([k, v]) => <option key={k} value={k} className="bg-black">{v.label}</option>)}
       </select>
