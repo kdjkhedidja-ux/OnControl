@@ -14,11 +14,11 @@ log = logging.getLogger("oncontrol.alerts")
 
 T = {
     "en": {"down": "🔴 {site}: {check} is failing", "up": "🟢 {site}: {check} recovered",
-           "detail": "Details", "diag": "AI diagnosis", "dash": "Open dashboard"},
+           "detail": "Details", "diag": "AI diagnosis", "dash": "Open dashboard", "also": "Also affected"},
     "fr": {"down": "🔴 {site} : {check} est en panne", "up": "🟢 {site} : {check} est rétabli",
-           "detail": "Détails", "diag": "Diagnostic IA", "dash": "Ouvrir le tableau de bord"},
+           "detail": "Détails", "diag": "Diagnostic IA", "dash": "Ouvrir le tableau de bord", "also": "Également touchés"},
     "ar": {"down": "🔴 {site}: عطل في {check}", "up": "🟢 {site}: تعافى {check}",
-           "detail": "التفاصيل", "diag": "تشخيص الذكاء الاصطناعي", "dash": "افتح لوحة التحكم"},
+           "detail": "التفاصيل", "diag": "تشخيص الذكاء الاصطناعي", "dash": "افتح لوحة التحكم", "also": "متأثر أيضاً"},
 }
 
 
@@ -26,10 +26,13 @@ def dashboard_url(site_id: str) -> str:
     return f"{config.APP_URL}/dashboard/site/{site_id}"
 
 
-def render(locale: str, kind: str, site: str, check: str, detail: str, diagnosis: str | None):
+def render(locale: str, kind: str, site: str, check: str, detail: str, diagnosis: str | None,
+           related: list[str] | None = None):
     t = T.get(locale, T["en"])
     subject = t[kind].format(site=site, check=check)
     body = f"{subject}\n\n{t['detail']}: {detail}"
+    if related:
+        body += f"\n{t['also']}: {', '.join(related)}"
     if diagnosis:
         body += f"\n\n🤖 {t['diag']}:\n{diagnosis}"
     return subject, body
@@ -113,12 +116,13 @@ async def send_whatsapp(to: str, body: str):
                 json={"messaging_product": "whatsapp", "to": to.lstrip("+"), "type": "text", "text": {"body": body[:4000]}})
 
 
-async def notify(site: dict, check_name: str, kind: str, detail: str, diagnosis: str | None = None):
+async def notify(site: dict, check_name: str, kind: str, detail: str, diagnosis: str | None = None,
+                 related: list[str] | None = None):
     channels = await db.select("notification_channels",
                                {"site_id": f"eq.{site['id']}", "enabled": "eq.true", "select": "*"})
     for ch in channels:
         loc = ch.get("locale", "en")
-        subject, body = render(loc, kind, site["name"], check_name, detail, diagnosis)
+        subject, body = render(loc, kind, site["name"], check_name, detail, diagnosis, related)
         try:
             k = ch["kind"]
             if k == "email":
@@ -133,7 +137,7 @@ async def notify(site: dict, check_name: str, kind: str, detail: str, diagnosis:
                 await send_webhook(ch["target"], {
                     "event": "incident.opened" if kind == "down" else "incident.resolved",
                     "site": {"id": site["id"], "name": site["name"], "url": site.get("url")},
-                    "check": check_name, "detail": detail, "ai_diagnosis": diagnosis,
+                    "check": check_name, "detail": detail, "ai_diagnosis": diagnosis, "also_affected": related or [],
                     "dashboard_url": dashboard_url(site["id"]), "at": datetime.now(timezone.utc).isoformat()})
             elif k == "whatsapp":
                 await send_whatsapp(ch["target"], body)

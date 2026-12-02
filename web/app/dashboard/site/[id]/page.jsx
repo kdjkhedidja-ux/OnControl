@@ -28,7 +28,7 @@ function Site() {
       sb.from("sites").select("*").eq("id", id).single(),
       sb.from("checks").select("*").eq("site_id", id).order("kind").order("name"),
       sb.from("check_results").select("check_id,detail,created_at").eq("site_id", id).order("created_at", { ascending: false }).limit(200),
-      sb.from("incidents").select("*").eq("site_id", id).order("started_at", { ascending: false }).limit(20),
+      sb.from("incidents").select("*").eq("site_id", id).order("started_at", { ascending: false }).limit(40),
       sb.from("agents").select("*").eq("site_id", id).order("created_at"),
       sb.from("notification_channels").select("*").eq("site_id", id).order("created_at"),
       sb.from("remediation_policies").select("*").eq("site_id", id).single(),
@@ -165,13 +165,23 @@ function Site() {
             <Card title={t.app.incidents}>
               {d.incidents.length === 0 ? <p className="text-sm text-muted">{t.app.noIncidents}</p> : (
                 <ul className="space-y-3">
-                  {d.incidents.map((i) => (
+                  {d.incidents.filter((i) => !i.parent_id).map((i) => (
                     <li key={i.id} className="rounded-xl border border-line p-3">
                       <div className="flex items-center justify-between gap-3">
                         <span className="flex items-center gap-2 text-sm"><Dot status={i.status === "open" ? "failing" : "ok"} />{i.title}</span>
                         <span className="shrink-0 text-xs text-faint">{i.status === "open" ? t.app.open_ : t.app.resolved} · {timeAgo(i.started_at, locale)}</span>
                       </div>
                       {i.ai_diagnosis && <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-muted">🤖 {i.ai_diagnosis}</p>}
+                      {d.incidents.some((c) => c.parent_id === i.id) && (
+                        <div className="mt-2 border-t border-line pt-2">
+                          <p className="mb-1 text-[11px] text-faint">{t.app.alsoAffected}</p>
+                          {d.incidents.filter((c) => c.parent_id === i.id).map((c) => (
+                            <p key={c.id} className="flex items-center gap-2 text-xs text-muted">
+                              <span className="rtl:rotate-180">↳</span><Dot status={c.status === "open" ? "failing" : "ok"} />{c.title}
+                            </p>
+                          ))}
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>

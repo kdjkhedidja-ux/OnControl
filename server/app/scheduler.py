@@ -56,7 +56,8 @@ async def loop():
         try:
             await run_due_checks()
             await mark_offline_agents()
-            from . import remediation
+            from . import incidents, remediation
+            await incidents.flush_pending()
             await remediation.expire_stale()
         except Exception:
             log.exception("scheduler tick failed")

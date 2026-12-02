@@ -166,6 +166,7 @@
       "failed": "failed",
       "rejected": "rejected",
       "expired": "expired"
-    }
+    },
+    "alsoAffected": "Also affected (same cause)"
   }
 }

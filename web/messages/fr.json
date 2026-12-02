@@ -166,6 +166,7 @@
       "failed": "échoué",
       "rejected": "refusé",
       "expired": "expiré"
-    }
+    },
+    "alsoAffected": "Également touchés (même cause)"
   }
 }

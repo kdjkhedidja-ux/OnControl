@@ -25,6 +25,9 @@ def join(t, r):
     r = dict(r)
     if t in ("checks", "agents"):
         r["sites"] = next((s for s in S["sites"] if s["id"] == r["site_id"]), None)
+    if t == "incidents":
+        r["checks"] = next((c for c in S["checks"] if c["id"] == r.get("check_id")), None)
+        r["sites"] = next((x for x in S["sites"] if x["id"] == r["site_id"]), None)
     if t == "agent_secrets":
         r["agents"] = next(a for a in S["agents"] if a["id"] == r["agent_id"])
     return r
@@ -35,7 +38,9 @@ async def insert(t, rows, returning=True):
     for r in rows:
         r = dict(r); r.setdefault("id", str(uuid.uuid4()))
         if t == "checks": r.setdefault("enabled", True); r.setdefault("config", {}); r.setdefault("last_checked_at", None); r.setdefault("interval_seconds", 60)
-        if t == "incidents": r.setdefault("status", "open")
+        if t == "incidents":
+            r.setdefault("status", "open"); r.setdefault("parent_id", None); r.setdefault("last_alert_at", None)
+            r.setdefault("started_at", __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat())
         if t == "agent_enrollments": r.setdefault("used_at", None); r.setdefault("expires_at", "9999")
         S[t].append(r); out.append(r)
     return out
@@ -44,7 +49,9 @@ async def update(t, m, vals):
     for r in hit: r.update(vals)
     return hit
 async def auth_user(jwt): return {"id": "user-1"} if jwt == "good" else None
-async def notify(site, check, kind, detail, diagnosis=None): SENT.append((kind, check, detail))
+async def notify(site, check, kind, detail, diagnosis=None, related=None):
+    SENT.append((kind, check, detail)); RELATED.append(related or [])
+RELATED = []
 db.select, db.insert, db.update, db.auth_user = select, insert, update, auth_user
 alerts.notify = notify
 
