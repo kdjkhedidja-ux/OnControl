@@ -181,13 +181,13 @@
     "addBrowser": "Ajouter un test navigateur",
     "browserHelp": "Un vrai navigateur ouvre la page toutes les 15 minutes : Core Web Vitals (LCP, CLS), erreurs JavaScript et ressources cassées.",
     "typeJourney": "Parcours utilisateur",
-    "journeyHelp": "Décrivez ce que fait un visiteur, avec vos mots. L’IA le transforme en étapes que vous vérifiez ; un vrai navigateur les rejoue toutes les 15 minutes.",
+    "journeyHelp": "Décrivez ce que fait un visiteur, avec vos mots. L’IA parcourt une fois votre vrai site pour enregistrer les étapes (environ une minute), vous les vérifiez, puis un navigateur les rejoue toutes les 15 minutes.",
     "journeyPlaceholder": "Ouvrir la boutique, ajouter le premier produit au panier, aller au paiement et vérifier que le total s’affiche",
     "journeyGenerate": "Générer les étapes",
-    "journeyDrafting": "Génération des étapes…",
+    "journeyDrafting": "L’IA parcourt votre site…",
     "journeySave": "Enregistrer le parcours",
     "journeySteps": "Étapes (supprimez celles que vous ne voulez pas)",
-    "journeyFailed": "Impossible d’en faire des étapes. Décrivez-le plus concrètement, avec les noms des boutons.",
+    "journeyFailed": "L’IA n’a pas pu terminer ce parcours",
     "journeyTestAccount": "Les valeurs saisies sont enregistrées avec le test. Utilisez un compte de test, jamais un vrai mot de passe.",
     "journey": {
       "open": "Ouvrir",
@@ -200,6 +200,7 @@
     },
     "showScreenshot": "Ce que le navigateur a vu",
     "hideScreenshot": "Masquer la capture",
-    "noScreenshot": "Pas encore de capture"
+    "noScreenshot": "Pas encore de capture",
+    "journeyOpening": "L’IA ouvre votre site dans un vrai navigateur…"
   }
 }

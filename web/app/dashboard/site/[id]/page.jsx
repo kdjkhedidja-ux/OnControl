@@ -103,16 +103,22 @@ function Site() {
     setInstall((await r.json()).install);
   };
 
+  const [progress, setProgress] = useState(null);
   const draftJourney = async () => {
-    setErr(null); setDrafting(true); setSteps(null);
-    try {
-      const r = await fetch(`${API_URL}/sites/${id}/journeys/draft`, {
-        method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ url: api.url, description: api.description }) });
-      if (!r.ok) throw new Error();
-      setSteps((await r.json()).steps);
-    } catch { setErr(t.app.journeyFailed); }
-    setDrafting(false);
+    setErr(null); setDrafting(true); setSteps(null); setProgress(t.app.journeyOpening);
+    const sb = supabase();
+    const { data, error } = await sb.from("journey_drafts").insert({ site_id: id, url: api.url, description: api.description }).select("id").single();
+    if (error) { setErr(t.app.journeyFailed); setDrafting(false); setProgress(null); return; }
+    const started = Date.now();
+    while (Date.now() - started < 300000) {
+      await new Promise((r) => setTimeout(r, 2000));
+      const { data: d } = await sb.from("journey_drafts").select("status,steps,progress,error").eq("id", data.id).single();
+      if (!d) continue;
+      if (d.status === "done") { setSteps(d.steps); break; }
+      if (d.status === "failed") { setErr(`${t.app.journeyFailed} (${d.error})`); break; }
+      if (d.progress) setProgress(d.progress);
+    }
+    setDrafting(false); setProgress(null);
   };
 
   const addApi = (e) => {
@@ -259,6 +265,11 @@ function Site() {
                     <textarea required rows={3} value={api.description} placeholder={t.app.journeyPlaceholder}
                       onChange={(e) => { setApi({ ...api, description: e.target.value }); setSteps(null); }}
                       className="w-full resize-y rounded-xl border border-line bg-white/[.03] px-3.5 py-2.5 text-sm outline-none placeholder:text-faint focus:border-white/40" />
+                    {drafting && progress && (
+                      <p className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-xs text-muted">
+                        <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-fg" /><span className="min-w-0 break-words">{progress}</span>
+                      </p>
+                    )}
                     {steps && (
                       <div className="rounded-xl border border-line p-3">
                         <p className="mb-2 text-xs text-faint">{t.app.journeySteps}</p>

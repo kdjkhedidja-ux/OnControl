@@ -346,6 +346,8 @@ async def loop():
         browser = await pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None,
                                            args=["--no-sandbox", "--disable-dev-shm-usage"])
         log.info("browser worker started")
+        from .explorer import drafts_loop
+        asyncio.create_task(drafts_loop(browser))
         while True:
             try:
                 now = datetime.now(timezone.utc)

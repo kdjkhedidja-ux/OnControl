@@ -181,13 +181,13 @@
     "addBrowser": "Add browser check",
     "browserHelp": "A real browser opens the page every 15 minutes: Core Web Vitals (LCP, CLS), JavaScript errors and broken resources.",
     "typeJourney": "User journey",
-    "journeyHelp": "Describe what a visitor does in plain words. AI turns it into steps you can review; a real browser repeats them every 15 minutes.",
+    "journeyHelp": "Describe what a visitor does in plain words. AI walks through your real site once to record the steps (about a minute), you review them, then a browser replays them every 15 minutes.",
     "journeyPlaceholder": "Open the shop, add the first product to the cart, go to checkout and check that the total is shown",
     "journeyGenerate": "Generate steps",
-    "journeyDrafting": "Generating steps…",
+    "journeyDrafting": "AI is walking through your site…",
     "journeySave": "Save journey",
     "journeySteps": "Steps (remove any you don't want)",
-    "journeyFailed": "Couldn't turn this into steps. Describe it more concretely, with the button names you see.",
+    "journeyFailed": "The AI couldn't complete this journey",
     "journeyTestAccount": "Values you type are saved with the check. Use a test account, never a real password.",
     "journey": {
       "open": "Open",
@@ -200,6 +200,7 @@
     },
     "showScreenshot": "What the browser saw",
     "hideScreenshot": "Hide screenshot",
-    "noScreenshot": "No screenshot yet"
+    "noScreenshot": "No screenshot yet",
+    "journeyOpening": "AI is opening your site in a real browser…"
   }
 }
