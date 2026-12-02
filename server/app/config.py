@@ -1,0 +1,20 @@
+import os
+
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
+SUPABASE_SECRET_KEY = os.environ.get("SUPABASE_SECRET_KEY", "")
+
+PUBLIC_API_URL = os.environ.get("PUBLIC_API_URL", "").rstrip("/")  # e.g. https://api.oncontrol.app
+
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
+ALERT_FROM = os.environ.get("ALERT_FROM", "OnControl <alerts@oncontrol.app>")
+
+WA_TOKEN = os.environ.get("WA_TOKEN", "")
+WA_PHONE_ID = os.environ.get("WA_PHONE_ID", "")
+
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+AI_MODEL = os.environ.get("AI_MODEL", "claude-sonnet-5-5")
+
+SCHEDULER_TICK = int(os.environ.get("SCHEDULER_TICK", "30"))
+AGENT_OFFLINE_AFTER = int(os.environ.get("AGENT_OFFLINE_AFTER", "300"))
+MAX_CONCURRENCY = int(os.environ.get("MAX_CONCURRENCY", "20"))
+ENABLE_SCHEDULER = os.environ.get("ENABLE_SCHEDULER", "1") == "1"

@@ -1,0 +1,146 @@
+"""Agent enrollment, heartbeat and remediation hand-off."""
+import hashlib
+import hmac
+import secrets
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Header, HTTPException
+from pydantic import BaseModel, Field
+
+from . import config, db, incidents
+
+router = APIRouter()
+AGENT_KINDS = {"service", "tool", "resource"}
+
+
+def sha(s: str) -> str:
+    return hashlib.sha256(s.encode()).hexdigest()
+
+
+def now_iso():
+    return datetime.now(timezone.utc).isoformat()
+
+
+async def require_user(authorization: str | None) -> dict:
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(401, "missing token")
+    user = await db.auth_user(authorization[7:])
+    if not user:
+        raise HTTPException(401, "invalid token")
+    return user
+
+
+async def require_agent(authorization: str | None) -> dict:
+    # Authorization: Bearer <agent_id>.<key>
+    if not authorization or not authorization.startswith("Bearer ") or "." not in authorization:
+        raise HTTPException(401, "missing agent credentials")
+    agent_id, key = authorization[7:].split(".", 1)
+    rows = await db.select("agent_secrets", {"agent_id": f"eq.{agent_id}", "select": "key_hash,agents(*)"})
+    if not rows or not hmac.compare_digest(rows[0]["key_hash"], sha(key)):
+        raise HTTPException(401, "invalid agent credentials")
+    agent = rows[0]["agents"]
+    if agent["status"] == "revoked":
+        raise HTTPException(403, "agent revoked")
+    return agent
+
+
+# ---------- customer: create a one-time install token ----------
+@router.post("/sites/{site_id}/enrollment-token")
+async def create_token(site_id: str, authorization: str | None = Header(None)):
+    user = await require_user(authorization)
+    site = await db.select("sites", {"id": f"eq.{site_id}", "owner_id": f"eq.{user['id']}", "select": "id"})
+    if not site:
+        raise HTTPException(404, "site not found")
+    token = "oce_" + secrets.token_urlsafe(24)
+    await db.insert("agent_enrollments", {"site_id": site_id, "token_hash": sha(token)}, returning=False)
+    await db.audit(site_id, f"user:{user['id']}", "agent.token_created")
+    base = config.PUBLIC_API_URL or ""
+    return {"token": token, "expires_in": 3600,
+            "install": f"curl -sSL {base}/install.sh | sudo bash -s {token}"}
+
+
+# ---------- agent: enroll ----------
+class EnrollIn(BaseModel):
+    token: str
+    hostname: str | None = None
+    version: str | None = None
+
+
+@router.post("/agent/enroll")
+async def enroll(body: EnrollIn):
+    rows = await db.select("agent_enrollments", {"token_hash": f"eq.{sha(body.token)}", "used_at": "is.null",
+                                                 "expires_at": f"gt.{now_iso()}", "select": "id,site_id"})
+    if not rows:
+        raise HTTPException(401, "token invalid, used or expired")
+    enr = rows[0]
+    await db.update("agent_enrollments", {"id": f"eq.{enr['id']}"}, {"used_at": now_iso()})
+    agent = (await db.insert("agents", {"site_id": enr["site_id"], "hostname": body.hostname,
+                                        "version": body.version, "status": "online",
+                                        "last_seen_at": now_iso()}))[0]
+    key = secrets.token_urlsafe(32)
+    await db.insert("agent_secrets", {"agent_id": agent["id"], "key_hash": sha(key)}, returning=False)
+    await db.audit(enr["site_id"], f"agent:{agent['id']}", "agent.enrolled", {"hostname": body.hostname})
+    return {"agent_id": agent["id"], "key": key, "heartbeat_seconds": 60}
+
+
+# ---------- agent: heartbeat ----------
+class Result(BaseModel):
+    kind: str
+    name: str = Field(max_length=120)
+    ok: bool
+    detail: str | None = None
+    data: dict | None = None
+
+
+class HeartbeatIn(BaseModel):
+    results: list[Result] = []
+    version: str | None = None
+
+
+@router.post("/agent/heartbeat")
+async def heartbeat(body: HeartbeatIn, authorization: str | None = Header(None)):
+    agent = await require_agent(authorization)
+    site = (await db.select("sites", {"id": f"eq.{agent['site_id']}", "select": "id,name,url"}))[0]
+    was_offline = agent["status"] == "offline"
+    await db.update("agents", {"id": f"eq.{agent['id']}"},
+                    {"status": "online", "last_seen_at": now_iso(), "version": body.version or agent.get("version")})
+    if was_offline:
+        await db.audit(site["id"], f"agent:{agent['id']}", "agent.online")
+
+    existing = {(c["kind"], c["name"]): c for c in await db.select(
+        "checks", {"site_id": f"eq.{site['id']}", "kind": "in.(service,tool,resource)", "select": "*"})}
+    for r in body.results[:200]:
+        if r.kind not in AGENT_KINDS:
+            continue
+        check = existing.get((r.kind, r.name))
+        if not check:
+            check = (await db.insert("checks", {"site_id": site["id"], "kind": r.kind, "name": r.name,
+                                                "interval_seconds": 60}))[0]
+            existing[(r.kind, r.name)] = check
+        if check["enabled"]:
+            await incidents.record(site, check, r.model_dump())
+
+    # Approved remediation actions -> hand to agent (it only runs ones in its local allowlist)
+    approved = await db.select("remediation_actions", {"site_id": f"eq.{site['id']}", "status": "eq.approved",
+                                                       "select": "id,action_id"})
+    return {"ok": True, "commands": approved}
+
+
+class ActionResultIn(BaseModel):
+    id: str
+    success: bool
+    output: str | None = None
+
+
+@router.post("/agent/action-result")
+async def action_result(body: ActionResultIn, authorization: str | None = Header(None)):
+    agent = await require_agent(authorization)
+    rows = await db.update("remediation_actions",
+                           {"id": f"eq.{body.id}", "site_id": f"eq.{agent['site_id']}", "status": "eq.approved"},
+                           {"status": "executed" if body.success else "failed",
+                            "executed_at": now_iso(), "output": (body.output or "")[:2000]})
+    if not rows:
+        raise HTTPException(404, "action not found")
+    await db.audit(agent["site_id"], f"agent:{agent['id']}", "action.executed",
+                   {"action": rows[0]["action_id"], "success": body.success})
+    return {"ok": True}

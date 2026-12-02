@@ -1,0 +1,32 @@
+import asyncio
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from . import agents, config, scheduler
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    task = None
+    if config.ENABLE_SCHEDULER and config.SUPABASE_URL and config.SUPABASE_SECRET_KEY:
+        task = asyncio.create_task(scheduler.loop())
+    yield
+    if task:
+        task.cancel()
+
+
+app = FastAPI(title="OnControl API", version="0.1.0", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.include_router(agents.router)
+
+
+@app.get("/health")
+async def health():
+    return {"ok": True, "db_configured": bool(config.SUPABASE_URL and config.SUPABASE_SECRET_KEY),
+            "email": bool(config.RESEND_API_KEY), "whatsapp": bool(config.WA_TOKEN),
+            "ai": bool(config.ANTHROPIC_API_KEY)}

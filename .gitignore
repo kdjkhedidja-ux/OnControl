@@ -6,3 +6,4 @@ agent/state.json
 agent/config.yaml
 __pycache__/
 .DS_Store
+*.pyc
