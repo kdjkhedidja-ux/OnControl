@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { I18nProvider, useI18n } from "../../components/i18n";
 import { Button, Input, LangSwitch, Logo } from "../../components/ui";
 import { supabase } from "../../lib/supabase";
+import { IconArrowLeft } from "@tabler/icons-react";
 
 function LoginForm() {
   const { t, locale } = useI18n();
@@ -56,7 +57,7 @@ function LoginForm() {
               {mode === "signin" ? t.auth.signup : t.auth.signin}
             </button>
           </p>
-          <p className="text-center text-xs"><Link href="/" className="text-faint hover:text-muted"><span className="inline-block rtl:rotate-180">←</span> {t.auth.back}</Link></p>
+          <p className="text-center text-xs"><Link href="/" className="inline-flex items-center gap-1.5 text-faint hover:text-muted"><IconArrowLeft size={14} stroke={1.8} className="rtl:rotate-180" aria-hidden="true" />{t.auth.back}</Link></p>
         </form>
       </main>
     </div>

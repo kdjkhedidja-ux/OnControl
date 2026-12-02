@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { LOCALES, useI18n } from "./i18n";
+import { IconCheck } from "@tabler/icons-react";
 import { supabase } from "../lib/supabase";
 
 export function Logo({ href = "/" }) {
@@ -49,7 +50,9 @@ export function Dropdown({ value, options, onChange, label, small = false, full 
       <button ref={btn} type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={label}
         onClick={() => setOpen((o) => !o)}
         className={`rounded-full border border-line-strong font-medium transition-colors hover:bg-white hover:text-black ${size} ${full ? "w-full text-start" : ""} ${mono ? "font-mono" : ""} ${open ? "bg-white text-black" : ""} ${current ? "" : "text-muted"}`}>
-        <span dir={current?.dir || (mono ? "ltr" : undefined)}>{current ? current.label : placeholder}</span>
+        <span className="inline-flex items-center gap-2.5" dir={current?.dir || (mono ? "ltr" : undefined)}>
+          {current?.icon && <current.icon size={18} stroke={1.6} aria-hidden="true" />}{current ? current.label : placeholder}
+        </span>
       </button>
       {open && (
         <ul role="listbox" aria-label={label}
@@ -58,7 +61,8 @@ export function Dropdown({ value, options, onChange, label, small = false, full 
             <li key={o.value} role="option" aria-selected={o.value === value}>
               <button type="button" onClick={() => pick(o.value)} dir={o.dir || (mono ? "ltr" : undefined)}
                 className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-start text-sm transition-colors hover:bg-white/10 ${o.value === value ? "text-fg" : "text-muted"} ${mono ? "font-mono" : ""}`}>
-                <span>{o.label}</span>{o.value === value && <span className="text-xs">✓</span>}
+                <span className="flex items-center gap-2.5">{o.icon && <o.icon size={18} stroke={1.6} aria-hidden="true" />}{o.label}</span>
+                {o.value === value && <IconCheck size={14} stroke={2} aria-hidden="true" />}
               </button>
             </li>
           ))}

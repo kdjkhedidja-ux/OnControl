@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { I18nProvider, useI18n } from "./i18n";
 import { LangSwitch } from "./ui";
+import { IconApi, IconArrowRight, IconBrowser, IconServer2, IconSparkles } from "@tabler/icons-react";
 
 const INSTALL = "curl -sSL https://api.oncontrol.app/install.sh | sudo bash -s <TOKEN>";
 const STACK = ["Nginx", "Apache", "MySQL", "PostgreSQL", "WordPress", "Laravel", "Node.js", "Docker"];
@@ -84,7 +85,7 @@ function Hero() {
           <a id="start" href="/login#signup" className="rounded-full bg-white px-6 py-2.5 text-sm font-medium text-black shadow-[0_0_40px_rgb(255_255_255/.25)] hover:bg-white/90">
             {t.hero.cta}
           </a>
-          <a href="#product" className="text-sm text-muted hover:text-fg">{t.hero.demo} →</a>
+          <a href="#product" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg">{t.hero.demo}<IconArrowRight size={15} stroke={1.8} className="rtl:rotate-180" aria-hidden="true" /></a>
         </div>
       </div>
 
@@ -107,12 +108,7 @@ function SectionHead({ eyebrow, title }) {
   );
 }
 
-const ICONS = [
-  "M4 7h16M4 12h10M4 17h7", // api
-  "M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01", // server
-  "M3 6h18v12H3zM3 9h18M7 7.5h.01", // browser
-  "M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z", // ai
-];
+const ICONS = [IconApi, IconServer2, IconBrowser, IconSparkles];
 
 function Features() {
   const { t } = useI18n();
@@ -122,9 +118,7 @@ function Features() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {t.features.items.map((f, i) => (
           <article key={i} className="card p-6">
-            <svg width="22" height="22" viewBox="0 0 24 24" className="mb-10 text-white/80" aria-hidden="true">
-              <path d={ICONS[i]} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
-            </svg>
+            {(() => { const I = ICONS[i]; return <I size={24} stroke={1.5} className="mb-10 text-white/80" aria-hidden="true" />; })()}
             <h3 className="mb-2 font-medium">{f.title}</h3>
             <p className="text-sm leading-relaxed text-muted">{f.body}</p>
           </article>

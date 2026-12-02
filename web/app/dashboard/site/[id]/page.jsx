@@ -5,9 +5,12 @@ import { useCallback, useEffect, useState } from "react";
 import { I18nProvider, LOCALES, useI18n } from "../../../../components/i18n";
 import { AppHeader, Button, Card, ConfirmProvider, Dot, Dropdown, Input, LangMenu, timeAgo, useConfirm, useSession } from "../../../../components/ui";
 import { API_URL, supabase } from "../../../../lib/supabase";
+import { IconAlertTriangle, IconArrowLeft, IconCheck, IconCornerDownRight, IconHash, IconMail, IconMessage,
+  IconMessageCircle, IconSend, IconSparkles, IconWebhook, IconX } from "@tabler/icons-react";
 
 const MODES = ["monitor", "approve", "auto"];
-const ICON = { email: "✉", telegram: "✈", discord: "🎮", slack: "#", webhook: "⚡", whatsapp: "💬" };
+const ICON = { email: IconMail, telegram: IconSend, discord: IconMessageCircle, slack: IconHash, webhook: IconWebhook, whatsapp: IconMessage };
+const LABEL = { email: "Email", telegram: "Telegram", discord: "Discord", slack: "Slack", webhook: "Webhook", whatsapp: "WhatsApp" };
 const PH = { email: "emailAddr", discord: "discordUrl", slack: "slackUrl", webhook: "webhookUrl" };
 
 function Site() {
@@ -118,7 +121,7 @@ function Site() {
     <>
       <AppHeader />
       <main className="mx-auto max-w-[1180px] overflow-x-hidden px-4 py-8 sm:px-5 sm:py-10">
-        <Link href="/dashboard" className="text-sm text-faint hover:text-muted"><span className="inline-block rtl:rotate-180">←</span> {t.app.sites}</Link>
+        <Link href="/dashboard" className="text-sm text-faint hover:text-muted"><span className="inline-flex items-center gap-1.5"><IconArrowLeft size={14} stroke={1.8} className="rtl:rotate-180" aria-hidden="true" />{t.app.sites}</span></Link>
         <div className="mb-8 mt-3 flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <h1 className="break-words text-2xl font-medium tracking-tight sm:text-3xl">{site.name}</h1>
@@ -130,13 +133,13 @@ function Site() {
         {err && <p className="mb-4 rounded-xl border border-bad/30 bg-bad/10 px-4 py-2 text-sm text-bad">{err}</p>}
 
         {d.actions.length > 0 && (
-          <Card title={`⚠ ${t.app.pending}`} className="mb-4 border-white/30">
+          <Card title={<span className="flex items-center gap-2"><IconAlertTriangle size={18} stroke={1.6} aria-hidden="true" />{t.app.pending}</span>} className="mb-4 border-white/30">
             <ul className="space-y-2">
               {d.actions.map((a) => (
                 <li key={a.id} className="flex flex-wrap items-center justify-between gap-3">
                   <span className="min-w-0">
                     <span className="block font-mono text-sm" dir="ltr">{a.action_id}</span>
-                    {a.reason && a.reason !== "manual" && <span className="block text-xs text-muted">🤖 {a.reason}</span>}
+                    {a.reason && a.reason !== "manual" && <span className="mt-0.5 flex items-start gap-1.5 text-xs text-muted"><IconSparkles size={14} stroke={1.6} className="mt-px shrink-0" aria-hidden="true" />{a.reason}</span>}
                   </span>
                   <span className="flex gap-2">
                     <Button onClick={() => decide(a, "approved")}>{t.app.approve}</Button>
@@ -169,7 +172,7 @@ function Site() {
                     </div>
                     <button type="button" aria-label={t.app.deleteCheck} title={t.app.deleteCheck}
                       className="-me-1 shrink-0 rounded-full px-1.5 py-0.5 text-xs text-faint hover:text-bad"
-                      onClick={async () => (await ask(t.app.confirmDeleteCheck, { detail: c.name, danger: true, confirmLabel: t.app.deleteCheck })) && run(() => supabase().from("checks").delete().eq("id", c.id))}>✕</button>
+                      onClick={async () => (await ask(t.app.confirmDeleteCheck, { detail: c.name, danger: true, confirmLabel: t.app.deleteCheck })) && run(() => supabase().from("checks").delete().eq("id", c.id))}><IconX size={14} stroke={1.8} aria-hidden="true" /></button>
                   </li>
                 ))}
               </ul>
@@ -193,13 +196,13 @@ function Site() {
                         <span className="flex min-w-0 items-start gap-2 text-sm break-words"><span className="mt-1.5"><Dot status={i.status === "open" ? "failing" : "ok"} /></span><span className="min-w-0">{i.title}</span></span>
                         <span className="shrink-0 text-xs text-faint">{i.status === "open" ? t.app.open_ : t.app.resolved} · {timeAgo(i.started_at, locale)}</span>
                       </div>
-                      {i.ai_diagnosis && <p className="mt-2 whitespace-pre-line break-words text-xs leading-relaxed text-muted">🤖 {i.ai_diagnosis}</p>}
+                      {i.ai_diagnosis && <p className="mt-2 flex items-start gap-1.5 whitespace-pre-line break-words text-xs leading-relaxed text-muted"><IconSparkles size={14} stroke={1.6} className="mt-0.5 shrink-0" aria-hidden="true" /><span className="min-w-0">{i.ai_diagnosis}</span></p>}
                       {d.incidents.some((c) => c.parent_id === i.id) && (
                         <div className="mt-2 border-t border-line pt-2">
                           <p className="mb-1 text-[11px] text-faint">{t.app.alsoAffected}</p>
                           {d.incidents.filter((c) => c.parent_id === i.id).map((c) => (
                             <p key={c.id} className="flex items-center gap-2 text-xs text-muted">
-                              <span className="rtl:rotate-180">↳</span><Dot status={c.status === "open" ? "failing" : "ok"} />{c.title}
+                              <IconCornerDownRight size={14} stroke={1.6} className="shrink-0 rtl:-scale-x-100" aria-hidden="true" /><Dot status={c.status === "open" ? "failing" : "ok"} />{c.title}
                             </p>
                           ))}
                         </div>
@@ -285,21 +288,24 @@ function Site() {
               <ul className="mb-3 space-y-2">
                 {d.channels.map((c) => (
                   <li key={c.id} className="flex items-center justify-between gap-2 text-sm">
-                    <span className="truncate" dir="ltr">{ICON[c.kind] || "•"} {c.kind === "email" ? c.target : c.kind === "telegram" ? "Telegram" : `${c.kind[0].toUpperCase()}${c.kind.slice(1)} · …${c.target.slice(-6)}`}{c.enabled === false ? " (off)" : ""}</span>
-                    <button className="text-xs text-faint hover:text-bad" aria-label="remove"
-                      onClick={() => run(() => supabase().from("notification_channels").delete().eq("id", c.id))}>✕</button>
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      {(() => { const I = ICON[c.kind] || IconMessage; return <I size={18} stroke={1.6} className="shrink-0 text-muted" aria-hidden="true" />; })()}
+                      <span className="truncate" dir="ltr">{c.kind === "email" ? c.target : c.kind === "telegram" ? "Telegram" : `${LABEL[c.kind] || c.kind} · …${c.target.slice(-6)}`}{c.enabled === false ? " (off)" : ""}</span>
+                    </span>
+                    <button className="shrink-0 rounded-full p-1 text-faint hover:text-bad" aria-label="remove"
+                      onClick={() => run(() => supabase().from("notification_channels").delete().eq("id", c.id))}><IconX size={14} stroke={1.8} aria-hidden="true" /></button>
                   </li>
                 ))}
               </ul>
               {alertLang && (
                 <div className="mb-3 flex items-center justify-between gap-3 border-b border-line pb-3 text-xs text-muted">
-                  <span>{t.app.alertLanguage}{langSaved && <span className="ms-2 text-ok">✓</span>}</span>
+                  <span>{t.app.alertLanguage}{langSaved && <IconCheck size={14} stroke={2} className="ms-2 inline text-ok" aria-hidden="true" />}</span>
                   <LangMenu small value={alertLang} label={t.app.alertLanguage} onChange={saveAlertLang} />
                 </div>
               )}
               <form onSubmit={addChannel} className="space-y-2">
                 <Dropdown full value={chan.kind} label={t.app.alerts} onChange={(v) => setChan({ kind: v, target: "" })}
-                  options={["telegram", "email", "discord", "slack", "webhook"].map((k) => ({ value: k, label: `${ICON[k]}  ${k === "email" ? "Email" : k[0].toUpperCase() + k.slice(1)}` }))} />
+                  options={["telegram", "email", "discord", "slack", "webhook"].map((k) => ({ value: k, label: LABEL[k], icon: ICON[k] }))} />
                 {chan.kind === "telegram" ? (
                   <>
                     <p className="text-xs text-muted">{t.app.telegramHelp}</p>
