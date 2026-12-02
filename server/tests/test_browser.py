@@ -31,3 +31,25 @@ async def main():
         r = await bw.run_check(b, {"url": "http://api.railway.internal/"}); print("railway   →", r["ok"], "|", r["detail"]); assert r["detail"].startswith("Blocked")
         await b.close()
 asyncio.run(main()); print("browser checks ✔")
+
+# ---------- journeys ----------
+PAGES["/shop"] = b"""<title>Shop</title><h1>Shop</h1><a href='/cart'>Add to cart</a>"""
+PAGES["/cart"] = b"""<title>Cart</title><h1>Your cart</h1><label for=e>Email</label><input id=e><button onclick="location.href='/done'">Checkout</button>"""
+PAGES["/done"] = b"""<title>Done</title><h1>Order confirmed</h1>"""
+from app.journeys import validate_steps
+good = [{"action": "click", "target": "Add to cart"}, {"action": "fill", "target": "Email", "value": "a@b.c"},
+        {"action": "click", "target": "Checkout"}, {"action": "expect_text", "text": "Order confirmed"},
+        {"action": "expect_url", "contains": "/done"}]
+bad = good[:2] + [{"action": "click", "target": "Pay now"}]
+try:
+    validate_steps([{"action": "eval", "js": "alert(1)"}]); raise SystemExit("eval accepted!")
+except ValueError: pass
+async def journeys():
+    from playwright.async_api import async_playwright
+    bw.host_is_public = lambda h: True
+    async with async_playwright() as pw:
+        b = await pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+        r = await bw.run_check(b, {"url": "http://127.0.0.1:8820/shop", "steps": good}); print("journey ok  →", r["ok"], "|", r["detail"]); assert r["ok"]
+        r = await bw.run_check(b, {"url": "http://127.0.0.1:8820/shop", "steps": bad}); print("journey bad →", r["ok"], "|", r["detail"]); assert not r["ok"] and r["detail"].startswith("Step 3")
+        await b.close()
+asyncio.run(journeys()); print("journeys ✔ (and arbitrary JS action rejected)")

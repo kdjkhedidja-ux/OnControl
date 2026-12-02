@@ -179,6 +179,24 @@
     "typeApi": "Test d’API",
     "typeBrowser": "Test navigateur",
     "addBrowser": "Ajouter un test navigateur",
-    "browserHelp": "Un vrai navigateur ouvre la page toutes les 15 minutes : Core Web Vitals (LCP, CLS), erreurs JavaScript et ressources cassées."
+    "browserHelp": "Un vrai navigateur ouvre la page toutes les 15 minutes : Core Web Vitals (LCP, CLS), erreurs JavaScript et ressources cassées.",
+    "typeJourney": "Parcours utilisateur",
+    "journeyHelp": "Décrivez ce que fait un visiteur, avec vos mots. L’IA le transforme en étapes que vous vérifiez ; un vrai navigateur les rejoue toutes les 15 minutes.",
+    "journeyPlaceholder": "Ouvrir la boutique, ajouter le premier produit au panier, aller au paiement et vérifier que le total s’affiche",
+    "journeyGenerate": "Générer les étapes",
+    "journeyDrafting": "Génération des étapes…",
+    "journeySave": "Enregistrer le parcours",
+    "journeySteps": "Étapes (supprimez celles que vous ne voulez pas)",
+    "journeyFailed": "Impossible d’en faire des étapes. Décrivez-le plus concrètement, avec les noms des boutons.",
+    "journeyTestAccount": "Les valeurs saisies sont enregistrées avec le test. Utilisez un compte de test, jamais un vrai mot de passe.",
+    "journey": {
+      "open": "Ouvrir",
+      "click": "Cliquer sur",
+      "fill": "Saisir dans",
+      "press": "Appuyer sur",
+      "see": "Voir",
+      "url": "L’URL contient",
+      "wait": "Attendre"
+    }
   }
 }

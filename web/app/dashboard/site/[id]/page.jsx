@@ -5,10 +5,25 @@ import { useCallback, useEffect, useState } from "react";
 import { I18nProvider, LOCALES, useI18n } from "../../../../components/i18n";
 import { AppHeader, Button, Card, ConfirmProvider, Dot, Dropdown, Input, LangMenu, timeAgo, useConfirm, useSession } from "../../../../components/ui";
 import { API_URL, supabase } from "../../../../lib/supabase";
-import { IconAlertTriangle, IconApi, IconArrowLeft, IconBrowser, IconCheck, IconCornerDownRight, IconHash, IconMail, IconMessage,
+import { IconAlertTriangle, IconApi, IconArrowLeft, IconBrowser, IconRoute, IconCheck, IconCornerDownRight, IconHash, IconMail, IconMessage,
   IconMessageCircle, IconSend, IconSparkles, IconWebhook, IconX } from "@tabler/icons-react";
 
 const MODES = ["monitor", "approve", "auto"];
+
+function StepText({ st, t }) {
+  const j = t.app.journey;
+  const code = (x) => <bdi dir="ltr" className="rounded-md bg-white/[.06] px-1.5 py-0.5 font-mono text-xs text-fg">{x}</bdi>;
+  switch (st.action) {
+    case "goto": return <>{j.open} {code(st.url)}</>;
+    case "click": return <>{j.click} {code(st.target)}</>;
+    case "fill": return <>{j.fill} {code(st.target)}: {code(st.value)}</>;
+    case "press": return <>{j.press} {code(st.key)}</>;
+    case "expect_text": return <>{j.see} {code(st.text)}</>;
+    case "expect_url": return <>{j.url} {code(st.contains)}</>;
+    case "wait": return <>{j.wait} {code(`${st.ms} ms`)}</>;
+    default: return st.action;
+  }
+}
 const ICON = { email: IconMail, telegram: IconSend, discord: IconMessageCircle, slack: IconHash, webhook: IconWebhook, whatsapp: IconMessage };
 const LABEL = { email: "Email", telegram: "Telegram", discord: "Discord", slack: "Slack", webhook: "Webhook", whatsapp: "WhatsApp" };
 const PH = { email: "emailAddr", discord: "discordUrl", slack: "slackUrl", webhook: "webhookUrl" };
@@ -22,7 +37,9 @@ function Site() {
   const [d, setD] = useState(null);
   const [install, setInstall] = useState(null);
   const [copied, setCopied] = useState(false);
-  const [api, setApi] = useState({ type: "api", name: "", url: "", method: "GET", expected_status: 200 });
+  const [api, setApi] = useState({ type: "api", name: "", url: "", method: "GET", expected_status: 200, description: "" });
+  const [steps, setSteps] = useState(null);
+  const [drafting, setDrafting] = useState(false);
   const [chan, setChan] = useState({ kind: "telegram", target: "" });
   const [err, setErr] = useState(null);
   const [fix, setFix] = useState("");
@@ -64,8 +81,26 @@ function Site() {
     setInstall((await r.json()).install);
   };
 
+  const draftJourney = async () => {
+    setErr(null); setDrafting(true); setSteps(null);
+    try {
+      const r = await fetch(`${API_URL}/sites/${id}/journeys/draft`, {
+        method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ url: api.url, description: api.description }) });
+      if (!r.ok) throw new Error();
+      setSteps((await r.json()).steps);
+    } catch { setErr(t.app.journeyFailed); }
+    setDrafting(false);
+  };
+
   const addApi = (e) => {
     e.preventDefault();
+    if (api.type === "journey") {
+      if (!steps?.length) return draftJourney();
+      return run(() => supabase().from("checks").insert({ site_id: id, kind: "browser", name: api.name || api.description.slice(0, 60),
+        interval_seconds: 900, config: { url: api.url, steps } }))
+        .then(() => { setSteps(null); setApi({ ...api, name: "", url: "", description: "" }); });
+    }
     const row = api.type === "browser"
       ? { site_id: id, kind: "browser", name: api.name || api.url, interval_seconds: 900, config: { url: api.url } }
       : { site_id: id, kind: "api", name: api.name || api.url, interval_seconds: 120,
@@ -181,12 +216,14 @@ function Site() {
               </ul>
               <form onSubmit={addApi} className="mt-4 space-y-2 border-t border-line pt-4">
                 <Dropdown full value={api.type} label={t.app.checkType} onChange={(v) => setApi({ ...api, type: v })}
-                  options={[{ value: "api", label: t.app.typeApi, icon: IconApi }, { value: "browser", label: t.app.typeBrowser, icon: IconBrowser }]} />
+                  options={[{ value: "api", label: t.app.typeApi, icon: IconApi }, { value: "browser", label: t.app.typeBrowser, icon: IconBrowser },
+                            { value: "journey", label: t.app.typeJourney, icon: IconRoute }]} />
                 {api.type === "browser" && <p className="text-xs text-muted">{t.app.browserHelp}</p>}
+                {api.type === "journey" && <p className="text-xs text-muted">{t.app.journeyHelp}</p>}
                 <div className={`grid gap-2 ${api.type === "api" ? "sm:grid-cols-[1fr_2fr_100px_80px]" : "sm:grid-cols-[1fr_2fr]"}`}>
                   <Input placeholder={t.app.checkName} value={api.name} onChange={(e) => setApi({ ...api, name: e.target.value })} />
-                  <Input required dir="ltr" placeholder={api.type === "api" ? `${site.url}/api/health` : `${site.url}/checkout`} value={api.url}
-                    onChange={(e) => setApi({ ...api, url: e.target.value })} />
+                  <Input required dir="ltr" placeholder={api.type === "api" ? `${site.url}/api/health` : site.url} value={api.url}
+                    onChange={(e) => { setApi({ ...api, url: e.target.value }); setSteps(null); }} />
                   {api.type === "api" && (
                     <>
                       <Dropdown full value={api.method} label={t.app.method} onChange={(v) => setApi({ ...api, method: v })}
@@ -195,7 +232,33 @@ function Site() {
                     </>
                   )}
                 </div>
-                <Button type="submit" variant="ghost" className="w-full">{api.type === "api" ? t.app.addApi : t.app.addBrowser}</Button>
+                {api.type === "journey" && (
+                  <>
+                    <textarea required rows={3} value={api.description} placeholder={t.app.journeyPlaceholder}
+                      onChange={(e) => { setApi({ ...api, description: e.target.value }); setSteps(null); }}
+                      className="w-full resize-y rounded-xl border border-line bg-white/[.03] px-3.5 py-2.5 text-sm outline-none placeholder:text-faint focus:border-white/40" />
+                    {steps && (
+                      <div className="rounded-xl border border-line p-3">
+                        <p className="mb-2 text-xs text-faint">{t.app.journeySteps}</p>
+                        <ol className="space-y-1.5">
+                          {steps.map((st, n) => (
+                            <li key={n} className="flex items-start justify-between gap-2 text-sm">
+                              <span className="flex min-w-0 gap-2"><span className="shrink-0 font-mono text-xs text-faint">{n + 1}.</span>
+                                <span className="min-w-0 break-words leading-7">{<StepText st={st} t={t} />}</span></span>
+                              <button type="button" aria-label="remove" className="shrink-0 rounded-full p-1 text-faint hover:text-bad"
+                                onClick={() => setSteps(steps.filter((_, k) => k !== n))}><IconX size={14} stroke={1.8} aria-hidden="true" /></button>
+                            </li>
+                          ))}
+                        </ol>
+                        {steps.some((st) => st.action === "fill") && <p className="mt-3 text-[11px] text-faint">{t.app.journeyTestAccount}</p>}
+                      </div>
+                    )}
+                  </>
+                )}
+                <Button type="submit" variant="ghost" className="w-full" disabled={drafting}>
+                  {api.type === "api" ? t.app.addApi : api.type === "browser" ? t.app.addBrowser
+                    : drafting ? t.app.journeyDrafting : steps?.length ? t.app.journeySave : t.app.journeyGenerate}
+                </Button>
               </form>
             </Card>
 

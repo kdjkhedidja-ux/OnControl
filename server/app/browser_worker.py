@@ -9,12 +9,14 @@ import asyncio
 import ipaddress
 import logging
 import os
+import re
 import socket
 import time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 
 from . import config, db, incidents
+from .journeys import describe, validate_steps
 
 log = logging.getLogger("oncontrol.browser")
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140 Safari/537.36 OnControlBot/0.1"
@@ -53,6 +55,62 @@ def _literal_private(host: str | None) -> bool:
         return bool(host) and (host == "localhost" or host.endswith((".internal", ".local")))
 
 
+CSS_LIKE = re.compile(r"^(css=|[#.\[]|[a-z0-9]+[#.\[])", re.I)
+
+
+async def locate(page, target: str, timeout_ms: int = 10000):
+    """Find an element by visible text / label / placeholder, or by CSS selector. Polls until it appears."""
+    if CSS_LIKE.match(target):
+        loc = page.locator(target.removeprefix("css=")).first
+        await loc.wait_for(state="visible", timeout=timeout_ms)
+        return loc
+    deadline = time.monotonic() + timeout_ms / 1000
+    while True:
+        for cand in (page.get_by_role("button", name=target), page.get_by_role("link", name=target),
+                     page.get_by_label(target), page.get_by_placeholder(target), page.get_by_text(target, exact=False)):
+            if await cand.count():
+                first = cand.first
+                if await first.is_visible():
+                    return first
+        if time.monotonic() > deadline:
+            raise LookupError(f"element '{target[:60]}' not found")
+        await page.wait_for_timeout(300)
+
+
+async def run_steps(page, steps: list[dict]) -> tuple[bool, str]:
+    for n, st in enumerate(steps, 1):
+        try:
+            a = st["action"]
+            if a == "goto":
+                if not await asyncio.to_thread(host_is_public, urlparse(st["url"]).hostname):
+                    raise LookupError("blocked private address")
+                await page.goto(st["url"], wait_until="load", timeout=30000)
+            elif a == "click":
+                await (await locate(page, st["target"])).click(timeout=10000)
+                await page.wait_for_load_state("load", timeout=15000)
+            elif a == "fill":
+                await (await locate(page, st["target"])).fill(st["value"], timeout=10000)
+            elif a == "press":
+                await page.keyboard.press(st["key"])
+                await page.wait_for_load_state("load", timeout=15000)
+            elif a == "expect_text":
+                await page.get_by_text(st["text"], exact=False).first.wait_for(state="visible", timeout=10000)
+            elif a == "expect_url":
+                deadline = time.monotonic() + 10
+                while st["contains"] not in page.url:
+                    if time.monotonic() > deadline:
+                        raise LookupError(f"URL is {page.url[:80]}")
+                    await page.wait_for_timeout(250)
+            elif a == "wait":
+                await page.wait_for_timeout(st["ms"])
+        except Exception as e:
+            msg = str(e).splitlines()[0] if str(e) else type(e).__name__
+            if "Timeout" in type(e).__name__ or "Timeout" in msg:
+                msg = "timed out"
+            return False, f"Step {n} ({describe(st)}): {msg[:120]}"
+    return True, ""
+
+
 async def run_check(browser, cfg: dict) -> dict:
     url = cfg["url"]
     if not await asyncio.to_thread(host_is_public, urlparse(url).hostname):
@@ -87,14 +145,21 @@ async def run_check(browser, cfg: dict) -> dict:
         }""")
         body = await page.content() if cfg.get("contains") else ""
         status = resp.status if resp else 0
+        journey_ok, journey_msg, journey_ms = True, "", 0
+        if cfg.get("steps"):
+            t1 = time.monotonic()
+            journey_ok, journey_msg = await run_steps(page, validate_steps(cfg["steps"]))
+            journey_ms = int((time.monotonic() - t1) * 1000)
     except Exception as e:
         await ctx.close()
         return {"ok": False, "detail": f"{type(e).__name__}: {str(e).splitlines()[0][:200]}"}
     await ctx.close()
 
-    data = {**m, "load_ms": load_ms, "status": status, "js_errors": js_errors[:5],
+    data = {**m, "load_ms": load_ms, "status": status, "journey_ms": journey_ms, "js_errors": js_errors[:5],
             "console_errors": console_errors[:5], "failed_requests": failed[:10]}
     problems = []
+    if not journey_ok:
+        problems.append(journey_msg)
     if status >= 400:
         problems.append(f"HTTP {status}")
     if cfg.get("contains") and cfg["contains"] not in body:
@@ -112,6 +177,8 @@ async def run_check(browser, cfg: dict) -> dict:
         problems.append(f"slow load {load_ms / 1000:.1f} s")
 
     summary = f"LCP {m['lcp'] / 1000:.1f} s · CLS {m['cls']} · load {load_ms / 1000:.1f} s"
+    if cfg.get("steps"):
+        summary = f"{len(cfg['steps'])} steps passed in {journey_ms / 1000:.1f} s · " + summary
     return {"ok": not problems, "detail": ("; ".join(problems) if problems else summary)[:480],
             "latency_ms": load_ms, "data": data}
 
