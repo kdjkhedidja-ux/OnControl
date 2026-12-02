@@ -1,0 +1,89 @@
+# OnControl — ملف الإعدادات (انسخه إلى config.yaml وعدّل القيم)
+
+interval_seconds: 300          # كل كم ثانية يُعاد الفحص
+alert_cooldown_seconds: 1800   # لا تُرسل نفس التنبيه أكثر من مرة خلال هذه المدة
+site_name: "example.com"
+
+# ---------- 1) فحص واجهات API ----------
+api_checks:
+  - name: "Health endpoint"
+    url: "https://example.com/api/health"
+    method: GET
+    expected_status: 200
+    timeout: 10
+    max_latency_ms: 2000
+    expect_json_key: "status"          # اختياري: مفتاح يجب أن يوجد في JSON
+  - name: "Login API"
+    url: "https://example.com/api/login"
+    method: POST
+    json: {"username": "monitor", "password": "${MONITOR_PASSWORD}"}
+    headers: {"Content-Type": "application/json"}
+    expected_status: 200
+  - name: "Products list"
+    url: "https://example.com/api/products"
+    expected_status: 200
+    contains: "id"                     # اختياري: نص يجب أن يظهر في الرد
+
+# ---------- 2) فحص الأدوات والبرمجيات على الخادم ----------
+service_checks:                        # خدمات systemd
+  - nginx
+  - mysql
+  - php8.2-fpm
+  - redis-server
+
+command_checks:                        # أدوات يجب أن تعمل ويظهر إصدارها
+  - name: "PHP"
+    command: "php -v"
+  - name: "Node.js"
+    command: "node -v"
+  - name: "Composer"
+    command: "composer --version"
+
+resource_checks:
+  disk_paths: ["/"]
+  max_disk_percent: 90
+  max_load_per_cpu: 2.0
+  min_free_mem_mb: 200
+
+ssl_checks:
+  - host: "example.com"
+    min_days_left: 14
+
+# ---------- 3) التنبيهات ----------
+notify:
+  email:
+    enabled: true
+    provider: smtp                     # smtp أو resend
+    to: ["owner@example.com"]
+    from: "OnControl <monitor@example.com>"
+    smtp_host: "smtp.gmail.com"
+    smtp_port: 587
+    smtp_user: "${SMTP_USER}"
+    smtp_password: "${SMTP_PASSWORD}"
+    resend_api_key: "${RESEND_API_KEY}"
+  whatsapp:
+    enabled: true
+    provider: meta                     # meta (WhatsApp Cloud API) أو twilio
+    to: ["212600000000"]               # أرقام بالصيغة الدولية بدون +
+    meta_token: "${WA_TOKEN}"
+    meta_phone_number_id: "${WA_PHONE_ID}"
+    twilio_sid: "${TWILIO_SID}"
+    twilio_token: "${TWILIO_TOKEN}"
+    twilio_from: "whatsapp:+14155238886"
+
+# ---------- 4) الإصلاح بالذكاء الاصطناعي ----------
+ai_fix:
+  mode: suggest                        # off | suggest (يقترح فقط) | auto (ينفّذ)
+  api_key: "${ANTHROPIC_API_KEY}"
+  model: "claude-sonnet-5-5"
+  max_actions_per_hour: 5
+  # الذكاء الاصطناعي لا يكتب أوامر حرّة: يختار فقط من هذه القائمة المعتمدة
+  allowed_actions:
+    restart_nginx:      "systemctl restart nginx"
+    reload_nginx:       "nginx -t && systemctl reload nginx"
+    restart_mysql:      "systemctl restart mysql"
+    restart_php_fpm:    "systemctl restart php8.2-fpm"
+    restart_redis:      "systemctl restart redis-server"
+    clear_app_cache:    "cd /var/www/app && php artisan cache:clear"
+    clean_old_logs:     "find /var/log -name '*.gz' -mtime +14 -delete"
+    renew_ssl:          "certbot renew --quiet"

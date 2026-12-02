@@ -1,0 +1,8 @@
+node_modules/
+.next/
+.env
+.env.local
+agent/state.json
+agent/config.yaml
+__pycache__/
+.DS_Store

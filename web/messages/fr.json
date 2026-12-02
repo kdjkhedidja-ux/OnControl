@@ -1,0 +1,43 @@
+{
+  "nav": { "product": "Produit", "pricing": "Tarifs", "docs": "Docs", "faq": "FAQ", "start": "Commencer", "language": "Langue" },
+  "hero": {
+    "title1": "Conçu pour la disponibilité en temps réel,",
+    "title2": "pas pour les surprises à 3 h.",
+    "subtitle": "OnControl teste vos API, serveurs et pages en continu, vous alerte par e-mail et WhatsApp, et laisse l’IA réparer ce qui casse.",
+    "cta": "Commencer la surveillance",
+    "demo": "Voir la démo",
+    "worksWith": "Compatible avec votre stack"
+  },
+  "features": {
+    "eyebrow": "Plateforme",
+    "title": "Tout ce qui garde un site en vie, au même endroit.",
+    "items": [
+      { "title": "Tests d’API", "body": "Codes HTTP, latence, champs JSON et contenu, depuis l’extérieur, chaque minute." },
+      { "title": "Agent serveur", "body": "Services, outils installés, disque, mémoire et CPU, via un agent léger." },
+      { "title": "Tests navigateur", "body": "Un vrai navigateur headless charge vos pages, mesure les Core Web Vitals et rejoue vos parcours." },
+      { "title": "Réparation IA", "body": "Claude diagnostique la panne et choisit un correctif parmi les actions que vous avez validées." }
+    ]
+  },
+  "how": {
+    "eyebrow": "Fonctionnement",
+    "title": "Connecté en moins d’une minute.",
+    "steps": [
+      { "title": "Ajoutez votre site", "body": "Collez une URL. Les tests externes démarrent aussitôt, sans installation." },
+      { "title": "Une seule commande", "body": "Optionnel : installez l’agent pour surveiller les services et activer les réparations." },
+      { "title": "Alerté, réparé", "body": "Alertes e-mail et WhatsApp dans votre langue, avec validation du correctif en un geste." }
+    ],
+    "copy": "Copier",
+    "copied": "Copié"
+  },
+  "levels": {
+    "eyebrow": "Vous gardez le contrôle",
+    "title": "Choisissez ce que l’IA peut faire.",
+    "items": [
+      { "title": "Surveillance seule", "body": "Lecture seule : on surveille et on alerte, rien n’est exécuté." },
+      { "title": "Réparation validée", "body": "Vous recevez le diagnostic et validez le correctif depuis WhatsApp ou l’e-mail." },
+      { "title": "Réparation auto", "body": "Les actions validées s’exécutent aussitôt, avec limites et journal d’audit." }
+    ]
+  },
+  "cta": { "title": "N’apprenez plus vos pannes par vos clients.", "button": "Commencer gratuitement" },
+  "footer": { "rights": "Tous droits réservés." }
+}

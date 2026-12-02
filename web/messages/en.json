@@ -1,0 +1,43 @@
+{
+  "nav": { "product": "Product", "pricing": "Pricing", "docs": "Docs", "faq": "FAQ", "start": "Get Started", "language": "Language" },
+  "hero": {
+    "title1": "Built for real-time uptime,",
+    "title2": "not 3 a.m. surprises.",
+    "subtitle": "OnControl tests your APIs, servers and pages around the clock, alerts you by email and WhatsApp, and lets AI fix what breaks.",
+    "cta": "Start monitoring",
+    "demo": "View demo",
+    "worksWith": "Works with your stack"
+  },
+  "features": {
+    "eyebrow": "Platform",
+    "title": "Everything that keeps a site alive, in one place.",
+    "items": [
+      { "title": "API checks", "body": "Status codes, latency, JSON fields and content, from outside your network every minute." },
+      { "title": "Server agent", "body": "Services, installed tools, disk, memory and CPU, reported by a lightweight agent." },
+      { "title": "Browser checks", "body": "A real headless browser loads your pages, measures Core Web Vitals and runs your user journeys." },
+      { "title": "AI repair", "body": "Claude diagnoses the failure and picks a fix from actions you approved. Nothing else runs." }
+    ]
+  },
+  "how": {
+    "eyebrow": "How it works",
+    "title": "Connected in under a minute.",
+    "steps": [
+      { "title": "Add your site", "body": "Paste a URL. External API and page checks start right away, no install needed." },
+      { "title": "Run one command", "body": "Optional: install the agent on your server to watch services and enable repairs." },
+      { "title": "Get alerted, get fixed", "body": "Email and WhatsApp alerts in your language, with a one-tap approve button for fixes." }
+    ],
+    "copy": "Copy",
+    "copied": "Copied"
+  },
+  "levels": {
+    "eyebrow": "You stay in control",
+    "title": "Choose how much the AI can do.",
+    "items": [
+      { "title": "Monitor only", "body": "Read-only. We watch and alert, nothing is ever executed." },
+      { "title": "Fix with approval", "body": "You receive the diagnosis and approve the fix from WhatsApp or email." },
+      { "title": "Auto-fix", "body": "Approved actions run instantly, with rate limits and a full audit log." }
+    ]
+  },
+  "cta": { "title": "Stop finding outages from your customers.", "button": "Get Started free" },
+  "footer": { "rights": "All rights reserved." }
+}

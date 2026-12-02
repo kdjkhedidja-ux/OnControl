@@ -1,0 +1,15 @@
+[Unit]
+Description=OnControl website & server monitor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/oncontrol
+EnvironmentFile=/opt/oncontrol/.env
+Environment=ONCONTROL_STATE=/opt/oncontrol/state.json
+ExecStart=/opt/oncontrol/venv/bin/python -m oncontrol.main -c /opt/oncontrol/config.yaml
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
