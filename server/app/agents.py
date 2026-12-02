@@ -169,3 +169,29 @@ async def decision(action_id: str, body: DecisionIn, authorization: str | None =
     if not row:
         raise HTTPException(409, "action is no longer pending")
     return {"ok": True, "status": row["status"]}
+
+
+# ---------- customer: run an allowlisted fix manually from the dashboard ----------
+class RunIn(BaseModel):
+    action_id: str = Field(max_length=64)
+
+
+@router.post("/sites/{site_id}/actions")
+async def run_action(site_id: str, body: RunIn, authorization: str | None = Header(None)):
+    user = await require_user(authorization)
+    site = await db.select("sites", {"id": f"eq.{site_id}", "owner_id": f"eq.{user['id']}", "select": "id"})
+    if not site:
+        raise HTTPException(404, "site not found")
+    agents = await db.select("agents", {"site_id": f"eq.{site_id}", "status": "eq.online", "select": "id,actions"})
+    if not any(body.action_id in (a.get("actions") or {}) for a in agents):
+        raise HTTPException(400, "action not available on any online agent")
+    from datetime import timedelta
+    since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    recent = await db.select("remediation_actions", {"site_id": f"eq.{site_id}", "requested_at": f"gt.{since}", "select": "id"})
+    if len(recent) >= 20:
+        raise HTTPException(429, "too many actions this hour")
+    row = (await db.insert("remediation_actions", {
+        "site_id": site_id, "action_id": body.action_id, "status": "approved", "reason": "manual",
+        "decided_by": user["id"], "decided_at": now_iso(), "decided_via": "dashboard"}))[0]
+    await db.audit(site_id, f"user:{user['id']}", "action.manual", {"action": body.action_id})
+    return {"ok": True, "id": row["id"]}

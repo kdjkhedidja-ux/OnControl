@@ -167,6 +167,10 @@
       "rejected": "refusé",
       "expired": "expiré"
     },
-    "alsoAffected": "Également touchés (même cause)"
+    "alsoAffected": "Également touchés (même cause)",
+    "runFix": "Lancer un correctif (liste autorisée du serveur)",
+    "run": "Lancer",
+    "runConfirm": "Exécuter sur votre serveur :",
+    "fixSent": "Envoyé — l’agent l’exécutera d’ici une minute."
   }
 }

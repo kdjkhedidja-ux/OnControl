@@ -33,7 +33,10 @@ async def ask_ai(site: dict, check: dict, result: dict, actions: dict, lang: str
         f"Allowed actions on this server (id: command):\n"
         + "\n".join(f"- {k}: {v}" for k, v in actions.items())
         + "\n\nPick AT MOST ONE action that is likely to fix this specific failure and is safe to run. "
-          "If none clearly fits, choose null. Reply with JSON only: "
+          "Restarting or reloading a stopped/failed service is considered safe: if its configuration is broken it "
+          "simply fails to start and the owner is told. So when a service is inactive and a matching restart action "
+          "exists, choose it rather than doing nothing. Choose null only if no action relates to this failure. "
+          "Reply with JSON only: "
           '{"action": "<id or null>", "reason": "<one short sentence>"}'
           f" Write the reason in {lang}."
     )
@@ -78,6 +81,7 @@ async def propose(site: dict, check: dict, result: dict, incident_id: str):
         plan = await ask_ai(site, check, result, actions, LANG_NAMES[await owner_locale(site["id"])])
         if not plan:
             await db.audit(site["id"], "ai", "remediation.no_action", {"check": check["name"]})
+            await alerts.notify_action(site, {"id": "", "action_id": check["name"], "reason": None}, "none")
             return
         status = "approved" if mode == "auto" else "pending_approval"
         row = (await db.insert("remediation_actions", {

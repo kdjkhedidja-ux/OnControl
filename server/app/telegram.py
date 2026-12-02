@@ -129,7 +129,16 @@ async def webhook(request: Request, x_telegram_bot_api_secret_token: str | None 
         rows = await db.select("telegram_link_codes", {"code": f"eq.{code}", "used_at": "is.null", "expires_at": f"gt.{now}",
                                                        "select": "code,site_id,locale,sites(name)"})
         if not rows:
-            await tg("sendMessage", {"chat_id": chat_id, "text": MSG[lang]["bad"]})
+            used = await db.select("telegram_link_codes", {"code": f"eq.{code}", "select": "site_id,locale,sites(name)"})
+            already = used and await db.select("notification_channels", {
+                "site_id": f"eq.{used[0]['site_id']}", "kind": "eq.telegram", "target": f"eq.{chat_id}",
+                "enabled": "eq.true", "select": "id"})
+            if already:
+                loc = used[0]["locale"] if used[0]["locale"] in MSG else lang
+                await tg("sendMessage", {"chat_id": chat_id, "parse_mode": "HTML",
+                                         "text": MSG[loc]["linked"].format(site=(used[0].get("sites") or {}).get("name", ""))})
+            else:
+                await tg("sendMessage", {"chat_id": chat_id, "text": MSG[lang]["bad"]})
             return {"ok": True}
         row = rows[0]
         loc = row["locale"] if row["locale"] in MSG else "en"

@@ -21,6 +21,8 @@ function Site() {
   const [api, setApi] = useState({ name: "", url: "", method: "GET", expected_status: 200 });
   const [chan, setChan] = useState({ kind: "telegram", target: "" });
   const [err, setErr] = useState(null);
+  const [fix, setFix] = useState("");
+  const [fixMsg, setFixMsg] = useState(null);
 
   const load = useCallback(async () => {
     const sb = supabase();
@@ -75,6 +77,16 @@ function Site() {
     if (!r.ok) { w?.close(); return setErr(t.app.error); }
     const { url } = await r.json();
     if (w) w.location.href = url; else window.location.href = url;
+  };
+
+  const runFix = async () => {
+    if (!fix) return;
+    setErr(null); setFixMsg(null);
+    const r = await fetch(`${API_URL}/sites/${id}/actions`, {
+      method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ action_id: fix }) });
+    if (!r.ok) return setErr(t.app.error);
+    setFixMsg(t.app.fixSent); await load();
   };
 
   const decide = async (a, status) => {
@@ -200,6 +212,23 @@ function Site() {
                   </li>
                 ))}
               </ul>
+              {(() => {
+                const acts = [...new Set(d.agents.filter((a) => a.status === "online").flatMap((a) => Object.keys(a.actions || {})))].sort();
+                return acts.length > 0 && (
+                  <div className="mb-4 border-b border-line pb-4">
+                    <p className="mb-2 text-xs text-faint">{t.app.runFix}</p>
+                    <div className="flex gap-2">
+                      <select value={fix} onChange={(e) => setFix(e.target.value)} dir="ltr"
+                        className="min-w-0 flex-1 rounded-xl border border-line bg-black px-3 py-2 font-mono text-xs">
+                        <option value="">—</option>
+                        {acts.map((a) => <option key={a} value={a}>{a}</option>)}
+                      </select>
+                      <Button variant="ghost" disabled={!fix} onClick={() => confirm(`${t.app.runConfirm} ${fix}`) && runFix()}>{t.app.run}</Button>
+                    </div>
+                    {fixMsg && <p className="mt-2 text-xs text-ok">{fixMsg}</p>}
+                  </div>
+                );
+              })()}
               {install ? (
                 <div>
                   <p className="mb-2 text-xs text-muted">{t.app.tokenNote}</p>

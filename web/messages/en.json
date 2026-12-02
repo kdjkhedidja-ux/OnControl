@@ -167,6 +167,10 @@
       "rejected": "rejected",
       "expired": "expired"
     },
-    "alsoAffected": "Also affected (same cause)"
+    "alsoAffected": "Also affected (same cause)",
+    "runFix": "Run a fix (from this server's allowlist)",
+    "run": "Run",
+    "runConfirm": "Run on your server:",
+    "fixSent": "Sent — the agent will run it within a minute."
   }
 }
