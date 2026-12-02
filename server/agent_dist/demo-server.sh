@@ -22,13 +22,16 @@ PHP
 cat >/etc/nginx/sites-available/demo <<NGX
 server {
   listen 80 default_server; root /var/www/demo; index index.php;
-  location /api/health { try_files /health.php =404; include snippets/fastcgi-php.conf; fastcgi_pass unix:/run/php/php${PHPV}-fpm.sock; fastcgi_param SCRIPT_FILENAME /var/www/demo/health.php; }
+  location = /api/health { include fastcgi_params; fastcgi_param SCRIPT_FILENAME /var/www/demo/health.php; fastcgi_pass unix:/run/php/php${PHPV}-fpm.sock; }
   location ~ \.php\$ { include snippets/fastcgi-php.conf; fastcgi_pass unix:/run/php/php${PHPV}-fpm.sock; }
 }
 NGX
 ln -sf /etc/nginx/sites-available/demo /etc/nginx/sites-enabled/demo
 rm -f /etc/nginx/sites-enabled/default
-nginx -t -q && systemctl reload nginx
+if ! nginx -t -q; then echo "✗ nginx configuration test failed"; exit 1; fi
+systemctl reload nginx
+sleep 1
+if ! curl -fsS http://127.0.0.1/api/health >/dev/null; then echo "✗ health endpoint not responding"; exit 1; fi
 IP=$(curl -s4 https://api.ipify.org || hostname -I | awk '{print $1}')
 echo
 echo "✓ Demo site:   http://$IP/"
