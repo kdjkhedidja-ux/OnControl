@@ -152,8 +152,36 @@ async def run_steps(page, steps: list[dict]) -> tuple[bool, str]:
             msg = str(e).splitlines()[0] if str(e) else type(e).__name__
             if "Timeout" in type(e).__name__ or "Timeout" in msg:
                 msg = "timed out"
-            return False, f"Step {n} ({describe(st)}): {msg[:120]}"
+            return False, f"Step {n} ({describe(st)}): {msg[:120]}{await snapshot(page)}"
     return True, ""
+
+
+SNAPSHOT_JS = r"""() => {
+  const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  const name = (e) => (e.getAttribute('aria-label') || e.innerText || e.getAttribute('title') || e.value || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  const seen = new Set(), clickable = [];
+  for (const e of document.querySelectorAll('button, a[href], [role=button], [role=link], [role=menuitem], [role=tab], input[type=submit]')) {
+    const n = name(e); if (n && vis(e) && !seen.has(n)) { seen.add(n); clickable.push(n); } if (clickable.length >= 15) break; }
+  const errs = [];
+  for (const e of document.querySelectorAll('[role=alert], [aria-live], .error, .alert, [class*=error i], [class*=toast i]')) {
+    const t = (e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 100); if (t && vis(e) && !errs.includes(t)) errs.push(t); if (errs.length >= 2) break; }
+  return { clickable, errs };
+}"""
+
+
+async def snapshot(page) -> str:
+    """What the browser actually saw when a step failed: visible error messages and clickable names."""
+    try:
+        snap = await page.evaluate(SNAPSHOT_JS)
+    except Exception:
+        return ""
+    out = ""
+    if snap.get("errs"):
+        out += " · Page says: " + " | ".join(f"'{e}'" for e in snap["errs"])
+    if snap.get("clickable"):
+        out += " · Visible buttons/links: " + ", ".join(snap["clickable"])
+    return out
 
 
 async def run_check(browser, cfg: dict) -> dict:

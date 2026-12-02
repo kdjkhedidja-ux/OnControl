@@ -58,7 +58,7 @@ async def diagnose(site: dict, check: dict, result: dict, related: list[str] | N
                              json={"model": config.AI_MODEL, "max_tokens": 300,
                                    "messages": [{"role": "user", "content": prompt}]})
             r.raise_for_status()
-            return r.json()["content"][0]["text"].strip()
+            return "".join(b.get("text", "") for b in r.json().get("content", []) if b.get("type") == "text").strip() or None
     except (httpx.HTTPError, KeyError, IndexError) as e:
         log.warning("AI diagnosis failed: %s", type(e).__name__)
         return None
@@ -84,9 +84,13 @@ async def record(site: dict, check: dict, result: dict):
                     {"last_status": "ok" if ok else "failing", "last_checked_at": now_iso()})
 
     open_inc = await db.select("incidents", {"check_id": f"eq.{check['id']}", "status": "eq.open",
-                                             "select": "id,parent_id,last_alert_at", "limit": "1"})
+                                             "select": "id,parent_id,last_alert_at,title", "limit": "1"})
     if not ok and not open_inc:
         await _open(site, check, result)
+    elif not ok and open_inc:  # still failing, but maybe at a different place: keep the title current
+        title = f"{check['name']}: {result.get('detail', 'failed')}"[:200]
+        if title.split(" · ")[0] != (open_inc[0].get("title") or "").split(" · ")[0]:
+            await db.update("incidents", {"id": f"eq.{open_inc[0]['id']}"}, {"title": title})
     elif ok and open_inc:
         inc = open_inc[0]
         await db.update("incidents", {"id": f"eq.{inc['id']}"}, {"status": "resolved", "resolved_at": now_iso()})
