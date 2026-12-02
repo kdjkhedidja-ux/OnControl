@@ -39,14 +39,30 @@ def _blocked_ip(ip: str) -> bool:
     return a.is_private or a.is_loopback or a.is_link_local or a.is_reserved or a.is_multicast or a.is_unspecified
 
 
-def host_is_public(host: str | None) -> bool:
-    """SSRF guard: never let a customer's URL make us browse internal addresses."""
+def host_problem(host: str | None) -> str | None:
+    """SSRF guard: never let a customer's URL make us browse internal addresses.
+    Returns None when the host is safe, otherwise a human-readable reason. DNS lookups are retried,
+    so a one-off resolver hiccup is not reported as an outage (or mislabelled as a private address)."""
     if not host or host == "localhost" or host.endswith((".internal", ".local")):
-        return False
+        return "Blocked: URL points to a private address"
+    for attempt in range(3):
+        try:
+            infos = socket.getaddrinfo(host, None)
+            break
+        except (OSError, UnicodeError):
+            if attempt == 2:
+                return f"DNS lookup failed for {host} (the domain did not resolve)"
+            time.sleep(1.5 * (attempt + 1))
     try:
-        return not any(_blocked_ip(i[4][0]) for i in socket.getaddrinfo(host, None))
-    except (OSError, ValueError):
-        return False
+        if any(_blocked_ip(i[4][0]) for i in infos):
+            return f"Blocked: {host} resolves to a private address"
+    except ValueError:
+        return f"Blocked: {host} resolves to an invalid address"
+    return None
+
+
+def host_is_public(host: str | None) -> bool:
+    return host_problem(host) is None
 
 
 def _literal_private(host: str | None) -> bool:
@@ -127,8 +143,9 @@ async def run_steps(page, steps: list[dict]) -> tuple[bool, str]:
         try:
             a = st["action"]
             if a == "goto":
-                if not await asyncio.to_thread(host_is_public, urlparse(st["url"]).hostname):
-                    raise LookupError("blocked private address")
+                problem = await asyncio.to_thread(host_problem, urlparse(st["url"]).hostname)
+                if problem:
+                    raise LookupError(problem)
                 await page.goto(st["url"], wait_until="load", timeout=30000)
             elif a == "click":
                 await (await locate(page, st["target"])).click(timeout=10000)
@@ -186,8 +203,9 @@ async def snapshot(page) -> str:
 
 async def run_check(browser, cfg: dict) -> dict:
     url = cfg["url"]
-    if not await asyncio.to_thread(host_is_public, urlparse(url).hostname):
-        return {"ok": False, "detail": "Blocked: URL resolves to a private address"}
+    problem = await asyncio.to_thread(host_problem, urlparse(url).hostname)
+    if problem:
+        return {"ok": False, "detail": problem}
     ctx = await browser.new_context(viewport={"width": 1366, "height": 768}, user_agent=UA, ignore_https_errors=False)
     page = await ctx.new_page()
     js_errors, console_errors, failed = [], [], []

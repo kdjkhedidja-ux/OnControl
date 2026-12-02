@@ -14,8 +14,8 @@ class H(BaseHTTPRequestHandler):
         self.send_response(200 if b else 404); self.send_header("Content-Type", "text/html"); self.end_headers(); self.wfile.write(b or b"nf")
     def log_message(self, *a): pass
 threading.Thread(target=HTTPServer(("127.0.0.1", 8820), H).serve_forever, daemon=True).start()
-real_public = bw.host_is_public
-bw.host_is_public = lambda h: True           # allow the local test server
+real_public = bw.host_problem
+bw.host_problem = lambda h: None           # allow the local test server
 bw._literal_private = lambda h: False
 async def main():
     from playwright.async_api import async_playwright
@@ -26,7 +26,7 @@ async def main():
         r = await bw.run_check(b, {"url": base + "/jserr"}); print("js error  →", r["ok"], "|", r["detail"]); assert not r["ok"] and "JS error" in r["detail"]
         r = await bw.run_check(b, {"url": base + "/broken"}); print("broken img→", r["ok"], "|", r["detail"]); assert not r["ok"] and "broken resource" in r["detail"]
         r = await bw.run_check(b, {"url": base + "/ok", "contains": "Checkout"}); print("text miss →", r["ok"], "|", r["detail"]); assert not r["ok"]
-        bw.host_is_public = real_public
+        bw.host_problem = real_public
         r = await bw.run_check(b, {"url": "http://127.0.0.1:8820/ok"}); print("internal  →", r["ok"], "|", r["detail"]); assert r["detail"].startswith("Blocked")
         r = await bw.run_check(b, {"url": "http://api.railway.internal/"}); print("railway   →", r["ok"], "|", r["detail"]); assert r["detail"].startswith("Blocked")
         await b.close()
@@ -46,7 +46,7 @@ try:
 except ValueError: pass
 async def journeys():
     from playwright.async_api import async_playwright
-    bw.host_is_public = lambda h: True
+    bw.host_problem = lambda h: None
     async with async_playwright() as pw:
         b = await pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         r = await bw.run_check(b, {"url": "http://127.0.0.1:8820/shop", "steps": good}); print("journey ok  →", r["ok"], "|", r["detail"]); assert r["ok"]
