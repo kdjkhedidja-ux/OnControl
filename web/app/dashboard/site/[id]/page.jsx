@@ -7,6 +7,8 @@ import { AppHeader, Button, Card, Dot, Input, timeAgo, useSession } from "../../
 import { API_URL, supabase } from "../../../../lib/supabase";
 
 const MODES = ["monitor", "approve", "auto"];
+const ICON = { email: "✉", telegram: "✈", discord: "🎮", slack: "#", webhook: "⚡", whatsapp: "💬" };
+const PH = { email: "emailAddr", discord: "discordUrl", slack: "slackUrl", webhook: "webhookUrl" };
 
 function Site() {
   const { id } = useParams();
@@ -17,7 +19,7 @@ function Site() {
   const [install, setInstall] = useState(null);
   const [copied, setCopied] = useState(false);
   const [api, setApi] = useState({ name: "", url: "", method: "GET", expected_status: 200 });
-  const [chan, setChan] = useState({ kind: "whatsapp", target: "" });
+  const [chan, setChan] = useState({ kind: "telegram", target: "" });
   const [err, setErr] = useState(null);
 
   const load = useCallback(async () => {
@@ -62,6 +64,16 @@ function Site() {
     e.preventDefault();
     run(() => supabase().from("notification_channels").insert({ site_id: id, kind: chan.kind, target: chan.target.trim(), locale }))
       .then(() => setChan({ ...chan, target: "" }));
+  };
+
+  const connectTelegram = async () => {
+    setErr(null);
+    const w = window.open("", "_blank");
+    const r = await fetch(`${API_URL}/sites/${id}/telegram-link`, {
+      method: "POST", headers: { Authorization: `Bearer ${session.access_token}` } });
+    if (!r.ok) { w?.close(); return setErr(t.app.error); }
+    const { url } = await r.json();
+    if (w) w.location.href = url; else window.location.href = url;
   };
 
   const decide = (a, status) => run(() => supabase().from("remediation_actions")
@@ -201,20 +213,30 @@ function Site() {
               <ul className="mb-3 space-y-2">
                 {d.channels.map((c) => (
                   <li key={c.id} className="flex items-center justify-between gap-2 text-sm">
-                    <span className="truncate" dir="ltr">{c.kind === "email" ? "✉" : "💬"} {c.target}</span>
+                    <span className="truncate" dir="ltr">{ICON[c.kind] || "•"} {c.kind === "email" ? c.target : c.kind === "telegram" ? "Telegram" : `${c.kind[0].toUpperCase()}${c.kind.slice(1)} · …${c.target.slice(-6)}`}{c.enabled === false ? " (off)" : ""}</span>
                     <button className="text-xs text-faint hover:text-bad" aria-label="remove"
                       onClick={() => run(() => supabase().from("notification_channels").delete().eq("id", c.id))}>✕</button>
                   </li>
                 ))}
               </ul>
               <form onSubmit={addChannel} className="space-y-2">
-                <select value={chan.kind} onChange={(e) => setChan({ ...chan, kind: e.target.value })}
+                <select value={chan.kind} onChange={(e) => setChan({ kind: e.target.value, target: "" })}
                   className="w-full rounded-xl border border-line bg-black px-3 py-2 text-sm">
-                  <option value="whatsapp">WhatsApp</option><option value="email">Email</option>
+                  <option value="telegram">Telegram</option><option value="email">Email</option>
+                  <option value="discord">Discord</option><option value="slack">Slack</option><option value="webhook">Webhook</option>
                 </select>
-                <Input required dir="ltr" placeholder={chan.kind === "email" ? t.app.emailAddr : t.app.whatsapp}
-                  type={chan.kind === "email" ? "email" : "tel"} value={chan.target} onChange={(e) => setChan({ ...chan, target: e.target.value })} />
-                <Button type="submit" variant="ghost" className="w-full">{t.app.addChannel}</Button>
+                {chan.kind === "telegram" ? (
+                  <>
+                    <p className="text-xs text-muted">{t.app.telegramHelp}</p>
+                    <Button type="button" className="w-full" onClick={connectTelegram}>{t.app.connectTelegram}</Button>
+                  </>
+                ) : (
+                  <>
+                    <Input required dir="ltr" placeholder={t.app[PH[chan.kind]]} type={chan.kind === "email" ? "email" : "url"}
+                      value={chan.target} onChange={(e) => setChan({ ...chan, target: e.target.value })} />
+                    <Button type="submit" variant="ghost" className="w-full">{t.app.addChannel}</Button>
+                  </>
+                )}
               </form>
             </Card>
           </div>

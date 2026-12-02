@@ -18,3 +18,7 @@ SCHEDULER_TICK = int(os.environ.get("SCHEDULER_TICK", "30"))
 AGENT_OFFLINE_AFTER = int(os.environ.get("AGENT_OFFLINE_AFTER", "300"))
 MAX_CONCURRENCY = int(os.environ.get("MAX_CONCURRENCY", "20"))
 ENABLE_SCHEDULER = os.environ.get("ENABLE_SCHEDULER", "1") == "1"
+
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_BOT_USERNAME = os.environ.get("TELEGRAM_BOT_USERNAME", "OnControlAlertsBot")
+APP_URL = os.environ.get("APP_URL", "https://oncontrol.app").rstrip("/")

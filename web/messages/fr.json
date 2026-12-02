@@ -153,6 +153,11 @@
     "error": "Une erreur est survenue",
     "checkName": "Nom du test",
     "deleteCheck": "Supprimer le test",
-    "confirmDeleteCheck": "Supprimer ce test et son historique ?"
+    "confirmDeleteCheck": "Supprimer ce test et son historique ?",
+    "connectTelegram": "Connecter Telegram",
+    "telegramHelp": "Ouvre @OnControlAlertsBot — touchez Démarrer et les alertes arrivent dans ce chat. Il apparaît ici en quelques secondes.",
+    "discordUrl": "URL du webhook Discord (Paramètres du salon → Intégrations → Webhooks)",
+    "slackUrl": "URL du webhook entrant Slack (https://hooks.slack.com/…)",
+    "webhookUrl": "https://votre-serveur.com/oncontrol-webhook"
   }
 }

@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import agents, config, install, scheduler
+from . import agents, config, install, scheduler, telegram
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -13,6 +13,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     task = None
+    await telegram.setup_webhook()
     if config.ENABLE_SCHEDULER and config.SUPABASE_URL and config.SUPABASE_SECRET_KEY:
         task = asyncio.create_task(scheduler.loop())
     yield
@@ -24,10 +25,11 @@ app = FastAPI(title="OnControl API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 app.include_router(agents.router)
 app.include_router(install.router)
+app.include_router(telegram.router)
 
 
 @app.get("/health")
 async def health():
     return {"ok": True, "db_configured": bool(config.SUPABASE_URL and config.SUPABASE_SECRET_KEY),
             "email": bool(config.RESEND_API_KEY), "whatsapp": bool(config.WA_TOKEN),
-            "ai": bool(config.ANTHROPIC_API_KEY)}
+            "ai": bool(config.ANTHROPIC_API_KEY), "telegram": bool(config.TELEGRAM_BOT_TOKEN)}

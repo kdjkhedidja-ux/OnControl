@@ -153,6 +153,11 @@
     "error": "حدث خطأ",
     "checkName": "اسم الفحص",
     "deleteCheck": "حذف الفحص",
-    "confirmDeleteCheck": "حذف هذا الفحص وسجلّه؟"
+    "confirmDeleteCheck": "حذف هذا الفحص وسجلّه؟",
+    "connectTelegram": "اربط Telegram",
+    "telegramHelp": "يفتح @OnControlAlertsBot — اضغط Start فتصلك التنبيهات في تلك المحادثة. تظهر هنا خلال ثوانٍ.",
+    "discordUrl": "رابط Webhook في Discord (إعدادات القناة ← Integrations ← Webhooks)",
+    "slackUrl": "رابط Incoming Webhook في Slack (https://hooks.slack.com/…)",
+    "webhookUrl": "https://your-server.com/oncontrol-webhook"
   }
 }
