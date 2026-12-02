@@ -61,7 +61,7 @@ function Nav() {
         </ul>
         <div className="flex items-center gap-3">
           <LangSwitch />
-          <a href="#start" className="rounded-full border border-line-strong px-4 py-1.5 text-sm hover:bg-white hover:text-black transition-colors">
+          <a href="/login#signup" className="rounded-full border border-line-strong px-4 py-1.5 text-sm hover:bg-white hover:text-black transition-colors">
             {t.nav.start}
           </a>
         </div>
@@ -99,7 +99,7 @@ function Hero() {
           {t.hero.subtitle}
         </p>
         <div className="fade mt-9 flex flex-col items-center gap-4" style={{ animationDelay: "220ms" }}>
-          <a id="start" href="#how" className="rounded-full bg-white px-6 py-2.5 text-sm font-medium text-black shadow-[0_0_40px_rgb(255_255_255/.25)] hover:bg-white/90">
+          <a id="start" href="/login#signup" className="rounded-full bg-white px-6 py-2.5 text-sm font-medium text-black shadow-[0_0_40px_rgb(255_255_255/.25)] hover:bg-white/90">
             {t.hero.cta}
           </a>
           <a href="#product" className="text-sm text-muted hover:text-fg">{t.hero.demo} →</a>
@@ -239,7 +239,7 @@ function Cta() {
         style={{ background: "linear-gradient(to bottom, #000 10%, transparent 60%, #000), url(/art/metal-b.webp) center/cover" }} />
       <div className="relative mx-auto flex max-w-3xl flex-col items-center px-6 py-32 text-center">
         <h2 className="text-[clamp(1.8rem,3.6vw,3rem)] font-medium leading-tight tracking-[-0.03em]">{t.cta.title}</h2>
-        <a href="#start" className="mt-8 rounded-full bg-white px-6 py-2.5 text-sm font-medium text-black hover:bg-white/90">{t.cta.button}</a>
+        <a href="/login#signup" className="mt-8 rounded-full bg-white px-6 py-2.5 text-sm font-medium text-black hover:bg-white/90">{t.cta.button}</a>
       </div>
     </section>
   );

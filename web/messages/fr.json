@@ -1,5 +1,12 @@
 {
-  "nav": { "product": "Produit", "pricing": "Tarifs", "docs": "Docs", "faq": "FAQ", "start": "Commencer", "language": "Langue" },
+  "nav": {
+    "product": "Produit",
+    "pricing": "Tarifs",
+    "docs": "Docs",
+    "faq": "FAQ",
+    "start": "Commencer",
+    "language": "Langue"
+  },
   "hero": {
     "title1": "Conçu pour la disponibilité en temps réel,",
     "title2": "pas pour les surprises à 3 h.",
@@ -12,19 +19,40 @@
     "eyebrow": "Plateforme",
     "title": "Tout ce qui garde un site en vie, au même endroit.",
     "items": [
-      { "title": "Tests d’API", "body": "Codes HTTP, latence, champs JSON et contenu, depuis l’extérieur, chaque minute." },
-      { "title": "Agent serveur", "body": "Services, outils installés, disque, mémoire et CPU, via un agent léger." },
-      { "title": "Tests navigateur", "body": "Un vrai navigateur headless charge vos pages, mesure les Core Web Vitals et rejoue vos parcours." },
-      { "title": "Réparation IA", "body": "Claude diagnostique la panne et choisit un correctif parmi les actions que vous avez validées." }
+      {
+        "title": "Tests d’API",
+        "body": "Codes HTTP, latence, champs JSON et contenu, depuis l’extérieur, chaque minute."
+      },
+      {
+        "title": "Agent serveur",
+        "body": "Services, outils installés, disque, mémoire et CPU, via un agent léger."
+      },
+      {
+        "title": "Tests navigateur",
+        "body": "Un vrai navigateur headless charge vos pages, mesure les Core Web Vitals et rejoue vos parcours."
+      },
+      {
+        "title": "Réparation IA",
+        "body": "Claude diagnostique la panne et choisit un correctif parmi les actions que vous avez validées."
+      }
     ]
   },
   "how": {
     "eyebrow": "Fonctionnement",
     "title": "Connecté en moins d’une minute.",
     "steps": [
-      { "title": "Ajoutez votre site", "body": "Collez une URL. Les tests externes démarrent aussitôt, sans installation." },
-      { "title": "Une seule commande", "body": "Optionnel : installez l’agent pour surveiller les services et activer les réparations." },
-      { "title": "Alerté, réparé", "body": "Alertes e-mail et WhatsApp dans votre langue, avec validation du correctif en un geste." }
+      {
+        "title": "Ajoutez votre site",
+        "body": "Collez une URL. Les tests externes démarrent aussitôt, sans installation."
+      },
+      {
+        "title": "Une seule commande",
+        "body": "Optionnel : installez l’agent pour surveiller les services et activer les réparations."
+      },
+      {
+        "title": "Alerté, réparé",
+        "body": "Alertes e-mail et WhatsApp dans votre langue, avec validation du correctif en un geste."
+      }
     ],
     "copy": "Copier",
     "copied": "Copié"
@@ -33,11 +61,96 @@
     "eyebrow": "Vous gardez le contrôle",
     "title": "Choisissez ce que l’IA peut faire.",
     "items": [
-      { "title": "Surveillance seule", "body": "Lecture seule : on surveille et on alerte, rien n’est exécuté." },
-      { "title": "Réparation validée", "body": "Vous recevez le diagnostic et validez le correctif depuis WhatsApp ou l’e-mail." },
-      { "title": "Réparation auto", "body": "Les actions validées s’exécutent aussitôt, avec limites et journal d’audit." }
+      {
+        "title": "Surveillance seule",
+        "body": "Lecture seule : on surveille et on alerte, rien n’est exécuté."
+      },
+      {
+        "title": "Réparation validée",
+        "body": "Vous recevez le diagnostic et validez le correctif depuis WhatsApp ou l’e-mail."
+      },
+      {
+        "title": "Réparation auto",
+        "body": "Les actions validées s’exécutent aussitôt, avec limites et journal d’audit."
+      }
     ]
   },
-  "cta": { "title": "N’apprenez plus vos pannes par vos clients.", "button": "Commencer gratuitement" },
-  "footer": { "rights": "Tous droits réservés." }
+  "cta": {
+    "title": "N’apprenez plus vos pannes par vos clients.",
+    "button": "Commencer gratuitement"
+  },
+  "footer": {
+    "rights": "Tous droits réservés."
+  },
+  "auth": {
+    "signin": "Se connecter",
+    "signup": "Créer un compte",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "name": "Nom complet",
+    "noAccount": "Pas encore de compte ?",
+    "haveAccount": "Déjà un compte ?",
+    "checkEmail": "Vérifiez votre e-mail pour confirmer le compte, puis connectez-vous.",
+    "welcome": "Bon retour",
+    "create": "Surveillez votre site en une minute",
+    "back": "Retour au site"
+  },
+  "app": {
+    "sites": "Vos sites",
+    "addSite": "Ajouter un site",
+    "siteName": "Nom du site",
+    "siteUrl": "URL du site",
+    "add": "Ajouter",
+    "adding": "Ajout…",
+    "empty": "Aucun site. Ajoutez le premier — les tests démarrent en une minute.",
+    "signout": "Déconnexion",
+    "open": "Ouvrir",
+    "status": {
+      "ok": "Opérationnel",
+      "failing": "En panne",
+      "unknown": "En attente"
+    },
+    "checks": "Tests",
+    "incidents": "Incidents",
+    "noIncidents": "Aucun incident. Tout est calme.",
+    "lastChecked": "Dernier test",
+    "never": "pas encore",
+    "addApi": "Ajouter un test d’API",
+    "endpoint": "URL de l’endpoint",
+    "method": "Méthode",
+    "expected": "Statut attendu",
+    "server": "Agent serveur",
+    "noAgent": "Aucun serveur connecté. Connectez-en un pour surveiller services, outils et ressources, et activer les réparations.",
+    "connect": "Connecter un serveur",
+    "tokenNote": "Exécutez ceci sur votre serveur en root. Le jeton est à usage unique et expire dans 1 heure.",
+    "alerts": "Alertes",
+    "addChannel": "Ajouter",
+    "whatsapp": "Numéro WhatsApp (international, ex. +33600000000)",
+    "emailAddr": "Adresse e-mail",
+    "ai": "Permissions de l’IA",
+    "modes": {
+      "monitor": "Surveillance seule",
+      "approve": "Réparation validée",
+      "auto": "Réparation auto"
+    },
+    "modesHelp": {
+      "monitor": "Surveiller et alerter. Rien n’est exécuté.",
+      "approve": "Vous validez chaque correctif avant exécution.",
+      "auto": "Les correctifs autorisés sur votre serveur s’exécutent aussitôt."
+    },
+    "pending": "En attente de votre validation",
+    "approve": "Valider",
+    "reject": "Refuser",
+    "delete": "Supprimer le site",
+    "confirmDelete": "Supprimer ce site et toutes ses données ?",
+    "open_": "ouvert",
+    "resolved": "résolu",
+    "online": "en ligne",
+    "offline": "hors ligne",
+    "pendingAgent": "en attente",
+    "copy": "Copier",
+    "copied": "Copié",
+    "error": "Une erreur est survenue",
+    "checkName": "Nom du test"
+  }
 }

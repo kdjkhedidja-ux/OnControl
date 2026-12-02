@@ -1,0 +1,224 @@
+"use client";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { I18nProvider, useI18n } from "../../../../components/i18n";
+import { AppHeader, Button, Card, Dot, Input, timeAgo, useSession } from "../../../../components/ui";
+import { API_URL, supabase } from "../../../../lib/supabase";
+
+const MODES = ["monitor", "approve", "auto"];
+
+function Site() {
+  const { id } = useParams();
+  const router = useRouter();
+  const { t, locale } = useI18n();
+  const session = useSession();
+  const [d, setD] = useState(null);
+  const [install, setInstall] = useState(null);
+  const [copied, setCopied] = useState(false);
+  const [api, setApi] = useState({ name: "", url: "", method: "GET", expected_status: 200 });
+  const [chan, setChan] = useState({ kind: "whatsapp", target: "" });
+  const [err, setErr] = useState(null);
+
+  const load = useCallback(async () => {
+    const sb = supabase();
+    const [site, checks, results, incidents, agents, channels, policy, actions] = await Promise.all([
+      sb.from("sites").select("*").eq("id", id).single(),
+      sb.from("checks").select("*").eq("site_id", id).order("kind").order("name"),
+      sb.from("check_results").select("check_id,detail,created_at").eq("site_id", id).order("created_at", { ascending: false }).limit(200),
+      sb.from("incidents").select("*").eq("site_id", id).order("started_at", { ascending: false }).limit(20),
+      sb.from("agents").select("*").eq("site_id", id).order("created_at"),
+      sb.from("notification_channels").select("*").eq("site_id", id).order("created_at"),
+      sb.from("remediation_policies").select("*").eq("site_id", id).single(),
+      sb.from("remediation_actions").select("*").eq("site_id", id).eq("status", "pending_approval"),
+    ]);
+    if (site.error) return router.replace("/dashboard");
+    const latest = {};
+    for (const r of results.data || []) if (!latest[r.check_id]) latest[r.check_id] = r;
+    setD({ site: site.data, checks: checks.data || [], latest, incidents: incidents.data || [], agents: agents.data || [],
+           channels: channels.data || [], policy: policy.data, actions: actions.data || [] });
+  }, [id, router]);
+
+  useEffect(() => { if (session) { load(); const i = setInterval(load, 20000); return () => clearInterval(i); } }, [session, load]);
+
+  const run = async (fn) => { setErr(null); const { error } = await fn(); if (error) setErr(error.message); await load(); };
+
+  const connect = async () => {
+    setErr(null);
+    const r = await fetch(`${API_URL}/sites/${id}/enrollment-token`, {
+      method: "POST", headers: { Authorization: `Bearer ${session.access_token}` } });
+    if (!r.ok) return setErr(t.app.error);
+    setInstall((await r.json()).install);
+  };
+
+  const addApi = (e) => {
+    e.preventDefault();
+    run(() => supabase().from("checks").insert({ site_id: id, kind: "api", name: api.name || api.url, interval_seconds: 120,
+      config: { url: api.url, method: api.method, expected_status: Number(api.expected_status) || 200 } }))
+      .then(() => setApi({ name: "", url: "", method: "GET", expected_status: 200 }));
+  };
+
+  const addChannel = (e) => {
+    e.preventDefault();
+    run(() => supabase().from("notification_channels").insert({ site_id: id, kind: chan.kind, target: chan.target.trim(), locale }))
+      .then(() => setChan({ ...chan, target: "" }));
+  };
+
+  const decide = (a, status) => run(() => supabase().from("remediation_actions")
+    .update({ status, decided_by: session.user.id, decided_at: new Date().toISOString() }).eq("id", a.id));
+
+  if (!session || !d) return session ? <AppHeader /> : null;
+  const { site } = d;
+  const openInc = d.incidents.filter((i) => i.status === "open");
+
+  return (
+    <>
+      <AppHeader />
+      <main className="mx-auto max-w-[1180px] px-5 py-10">
+        <Link href="/dashboard" className="text-sm text-faint hover:text-muted"><span className="inline-block rtl:rotate-180">←</span> {t.app.sites}</Link>
+        <div className="mb-8 mt-3 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-medium tracking-tight">{site.name}</h1>
+            <a href={site.url} target="_blank" rel="noreferrer" className="font-mono text-sm text-faint hover:text-muted" dir="ltr">{site.url}</a>
+          </div>
+          <Button variant="danger" onClick={() => confirm(t.app.confirmDelete) &&
+            supabase().from("sites").delete().eq("id", id).then(() => router.replace("/dashboard"))}>{t.app.delete}</Button>
+        </div>
+        {err && <p className="mb-4 rounded-xl border border-bad/30 bg-bad/10 px-4 py-2 text-sm text-bad">{err}</p>}
+
+        {d.actions.length > 0 && (
+          <Card title={`⚠ ${t.app.pending}`} className="mb-4 border-white/30">
+            <ul className="space-y-2">
+              {d.actions.map((a) => (
+                <li key={a.id} className="flex items-center justify-between gap-3">
+                  <span className="font-mono text-sm" dir="ltr">{a.action_id}</span>
+                  <span className="flex gap-2">
+                    <Button onClick={() => decide(a, "approved")}>{t.app.approve}</Button>
+                    <Button variant="ghost" onClick={() => decide(a, "rejected")}>{t.app.reject}</Button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+
+        <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
+          <div className="space-y-4">
+            <Card title={t.app.checks}>
+              <ul className="divide-y divide-line">
+                {d.checks.map((c) => (
+                  <li key={c.id} className="flex items-center justify-between gap-3 py-3">
+                    <span className="flex min-w-0 items-center gap-3">
+                      <Dot status={c.last_status} />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm">{c.name}</span>
+                        <span className="block font-mono text-[11px] uppercase text-faint">{c.kind}</span>
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-end">
+                      <span className="block font-mono text-xs text-muted" dir="ltr">{d.latest[c.id]?.detail || "—"}</span>
+                      <span className="block text-[11px] text-faint">{timeAgo(c.last_checked_at, locale) || t.app.never}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <form onSubmit={addApi} className="mt-4 grid gap-2 border-t border-line pt-4 sm:grid-cols-[1fr_2fr_90px_80px_auto]">
+                <Input placeholder={t.app.checkName} value={api.name}
+                  onChange={(e) => setApi({ ...api, name: e.target.value })} />
+                <Input required dir="ltr" placeholder={`${site.url}/api/health`} value={api.url} onChange={(e) => setApi({ ...api, url: e.target.value })} />
+                <select value={api.method} onChange={(e) => setApi({ ...api, method: e.target.value })}
+                  className="rounded-xl border border-line bg-black px-2 text-sm" aria-label={t.app.method}>
+                  {["GET", "POST", "HEAD", "PUT"].map((m) => <option key={m}>{m}</option>)}
+                </select>
+                <Input type="number" aria-label={t.app.expected} value={api.expected_status} onChange={(e) => setApi({ ...api, expected_status: e.target.value })} />
+                <Button type="submit" variant="ghost">{t.app.addApi}</Button>
+              </form>
+            </Card>
+
+            <Card title={t.app.incidents}>
+              {d.incidents.length === 0 ? <p className="text-sm text-muted">{t.app.noIncidents}</p> : (
+                <ul className="space-y-3">
+                  {d.incidents.map((i) => (
+                    <li key={i.id} className="rounded-xl border border-line p-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="flex items-center gap-2 text-sm"><Dot status={i.status === "open" ? "failing" : "ok"} />{i.title}</span>
+                        <span className="shrink-0 text-xs text-faint">{i.status === "open" ? t.app.open_ : t.app.resolved} · {timeAgo(i.started_at, locale)}</span>
+                      </div>
+                      {i.ai_diagnosis && <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-muted">🤖 {i.ai_diagnosis}</p>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </div>
+
+          <div className="space-y-4">
+            <Card title={t.app.server}>
+              {d.agents.length === 0 && <p className="mb-4 text-sm text-muted">{t.app.noAgent}</p>}
+              <ul className="mb-4 space-y-2">
+                {d.agents.map((a) => (
+                  <li key={a.id} className="flex items-center justify-between text-sm">
+                    <span className="flex items-center gap-2"><Dot status={a.status} /><span dir="ltr">{a.hostname || a.id.slice(0, 8)}</span></span>
+                    <span className="text-xs text-faint">{t.app[a.status === "pending" ? "pendingAgent" : a.status] || a.status}</span>
+                  </li>
+                ))}
+              </ul>
+              {install ? (
+                <div>
+                  <p className="mb-2 text-xs text-muted">{t.app.tokenNote}</p>
+                  <div className="flex items-start gap-2 rounded-xl border border-line bg-white/[.03] p-3" dir="ltr">
+                    <code className="flex-1 break-all font-mono text-[11px] text-white/85">{install}</code>
+                    <button type="button" className="shrink-0 rounded-full border border-line-strong px-2.5 py-0.5 text-xs hover:bg-white hover:text-black"
+                      onClick={() => { navigator.clipboard.writeText(install); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
+                      {copied ? t.app.copied : t.app.copy}
+                    </button>
+                  </div>
+                </div>
+              ) : <Button variant="ghost" className="w-full" onClick={connect}>{t.app.connect}</Button>}
+            </Card>
+
+            <Card title={t.app.ai}>
+              <div className="space-y-2">
+                {MODES.map((m) => (
+                  <label key={m} className={`flex cursor-pointer gap-3 rounded-xl border p-3 ${d.policy?.mode === m ? "border-white/50 bg-white/[.04]" : "border-line"}`}>
+                    <input type="radio" name="mode" className="mt-1 accent-white" checked={d.policy?.mode === m}
+                      onChange={() => run(() => supabase().from("remediation_policies").update({ mode: m, updated_at: new Date().toISOString() }).eq("site_id", id))} />
+                    <span>
+                      <span className="block text-sm font-medium">{t.app.modes[m]}</span>
+                      <span className="block text-xs text-muted">{t.app.modesHelp[m]}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </Card>
+
+            <Card title={t.app.alerts}>
+              <ul className="mb-3 space-y-2">
+                {d.channels.map((c) => (
+                  <li key={c.id} className="flex items-center justify-between gap-2 text-sm">
+                    <span className="truncate" dir="ltr">{c.kind === "email" ? "✉" : "💬"} {c.target}</span>
+                    <button className="text-xs text-faint hover:text-bad" aria-label="remove"
+                      onClick={() => run(() => supabase().from("notification_channels").delete().eq("id", c.id))}>✕</button>
+                  </li>
+                ))}
+              </ul>
+              <form onSubmit={addChannel} className="space-y-2">
+                <select value={chan.kind} onChange={(e) => setChan({ ...chan, kind: e.target.value })}
+                  className="w-full rounded-xl border border-line bg-black px-3 py-2 text-sm">
+                  <option value="whatsapp">WhatsApp</option><option value="email">Email</option>
+                </select>
+                <Input required dir="ltr" placeholder={chan.kind === "email" ? t.app.emailAddr : t.app.whatsapp}
+                  type={chan.kind === "email" ? "email" : "tel"} value={chan.target} onChange={(e) => setChan({ ...chan, target: e.target.value })} />
+                <Button type="submit" variant="ghost" className="w-full">{t.app.addChannel}</Button>
+              </form>
+            </Card>
+          </div>
+        </div>
+      </main>
+    </>
+  );
+}
+
+export default function Page() {
+  return <I18nProvider><Site /></I18nProvider>;
+}

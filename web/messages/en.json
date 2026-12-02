@@ -1,5 +1,12 @@
 {
-  "nav": { "product": "Product", "pricing": "Pricing", "docs": "Docs", "faq": "FAQ", "start": "Get Started", "language": "Language" },
+  "nav": {
+    "product": "Product",
+    "pricing": "Pricing",
+    "docs": "Docs",
+    "faq": "FAQ",
+    "start": "Get Started",
+    "language": "Language"
+  },
   "hero": {
     "title1": "Built for real-time uptime,",
     "title2": "not 3 a.m. surprises.",
@@ -12,19 +19,40 @@
     "eyebrow": "Platform",
     "title": "Everything that keeps a site alive, in one place.",
     "items": [
-      { "title": "API checks", "body": "Status codes, latency, JSON fields and content, from outside your network every minute." },
-      { "title": "Server agent", "body": "Services, installed tools, disk, memory and CPU, reported by a lightweight agent." },
-      { "title": "Browser checks", "body": "A real headless browser loads your pages, measures Core Web Vitals and runs your user journeys." },
-      { "title": "AI repair", "body": "Claude diagnoses the failure and picks a fix from actions you approved. Nothing else runs." }
+      {
+        "title": "API checks",
+        "body": "Status codes, latency, JSON fields and content, from outside your network every minute."
+      },
+      {
+        "title": "Server agent",
+        "body": "Services, installed tools, disk, memory and CPU, reported by a lightweight agent."
+      },
+      {
+        "title": "Browser checks",
+        "body": "A real headless browser loads your pages, measures Core Web Vitals and runs your user journeys."
+      },
+      {
+        "title": "AI repair",
+        "body": "Claude diagnoses the failure and picks a fix from actions you approved. Nothing else runs."
+      }
     ]
   },
   "how": {
     "eyebrow": "How it works",
     "title": "Connected in under a minute.",
     "steps": [
-      { "title": "Add your site", "body": "Paste a URL. External API and page checks start right away, no install needed." },
-      { "title": "Run one command", "body": "Optional: install the agent on your server to watch services and enable repairs." },
-      { "title": "Get alerted, get fixed", "body": "Email and WhatsApp alerts in your language, with a one-tap approve button for fixes." }
+      {
+        "title": "Add your site",
+        "body": "Paste a URL. External API and page checks start right away, no install needed."
+      },
+      {
+        "title": "Run one command",
+        "body": "Optional: install the agent on your server to watch services and enable repairs."
+      },
+      {
+        "title": "Get alerted, get fixed",
+        "body": "Email and WhatsApp alerts in your language, with a one-tap approve button for fixes."
+      }
     ],
     "copy": "Copy",
     "copied": "Copied"
@@ -33,11 +61,96 @@
     "eyebrow": "You stay in control",
     "title": "Choose how much the AI can do.",
     "items": [
-      { "title": "Monitor only", "body": "Read-only. We watch and alert, nothing is ever executed." },
-      { "title": "Fix with approval", "body": "You receive the diagnosis and approve the fix from WhatsApp or email." },
-      { "title": "Auto-fix", "body": "Approved actions run instantly, with rate limits and a full audit log." }
+      {
+        "title": "Monitor only",
+        "body": "Read-only. We watch and alert, nothing is ever executed."
+      },
+      {
+        "title": "Fix with approval",
+        "body": "You receive the diagnosis and approve the fix from WhatsApp or email."
+      },
+      {
+        "title": "Auto-fix",
+        "body": "Approved actions run instantly, with rate limits and a full audit log."
+      }
     ]
   },
-  "cta": { "title": "Stop finding outages from your customers.", "button": "Get Started free" },
-  "footer": { "rights": "All rights reserved." }
+  "cta": {
+    "title": "Stop finding outages from your customers.",
+    "button": "Get Started free"
+  },
+  "footer": {
+    "rights": "All rights reserved."
+  },
+  "auth": {
+    "signin": "Sign in",
+    "signup": "Create account",
+    "email": "Email",
+    "password": "Password",
+    "name": "Full name",
+    "noAccount": "No account yet?",
+    "haveAccount": "Already have an account?",
+    "checkEmail": "Check your email to confirm your account, then sign in.",
+    "welcome": "Welcome back",
+    "create": "Start monitoring in a minute",
+    "back": "Back to site"
+  },
+  "app": {
+    "sites": "Your sites",
+    "addSite": "Add a site",
+    "siteName": "Site name",
+    "siteUrl": "Website URL",
+    "add": "Add",
+    "adding": "Adding…",
+    "empty": "No sites yet. Add your first one — checks start within a minute.",
+    "signout": "Sign out",
+    "open": "Open",
+    "status": {
+      "ok": "Operational",
+      "failing": "Failing",
+      "unknown": "Pending"
+    },
+    "checks": "Checks",
+    "incidents": "Incidents",
+    "noIncidents": "No incidents. All quiet.",
+    "lastChecked": "Last checked",
+    "never": "not yet",
+    "addApi": "Add API check",
+    "endpoint": "Endpoint URL",
+    "method": "Method",
+    "expected": "Expected status",
+    "server": "Server agent",
+    "noAgent": "No server connected. Connect one to monitor services, tools and resources, and to enable repairs.",
+    "connect": "Connect a server",
+    "tokenNote": "Run this on your server as root. The token works once and expires in 1 hour.",
+    "alerts": "Alerts",
+    "addChannel": "Add",
+    "whatsapp": "WhatsApp number (international, e.g. +212600000000)",
+    "emailAddr": "Email address",
+    "ai": "AI permissions",
+    "modes": {
+      "monitor": "Monitor only",
+      "approve": "Fix with approval",
+      "auto": "Auto-fix"
+    },
+    "modesHelp": {
+      "monitor": "Watch and alert. Nothing is executed.",
+      "approve": "You approve each fix before it runs.",
+      "auto": "Fixes from your server's allowlist run immediately."
+    },
+    "pending": "Waiting for your approval",
+    "approve": "Approve",
+    "reject": "Reject",
+    "delete": "Delete site",
+    "confirmDelete": "Delete this site and all its data?",
+    "open_": "open",
+    "resolved": "resolved",
+    "online": "online",
+    "offline": "offline",
+    "pendingAgent": "pending",
+    "copy": "Copy",
+    "copied": "Copied",
+    "error": "Something went wrong",
+    "checkName": "Check name"
+  }
 }
