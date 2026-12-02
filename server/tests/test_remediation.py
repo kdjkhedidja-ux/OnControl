@@ -9,7 +9,7 @@ async def fake_tg(method, payload): tg_calls.append((method, payload)); return {
 async def fake_post(url, **kw): posts.append((url, kw.get("json")))
 telegram.tg = fake_tg; alerts._post = fake_post
 picked = {"action": "restart_nginx", "reason": "nginx is inactive; restarting it should restore the site."}
-async def fake_ai(site, check, result, actions):
+async def fake_ai(site, check, result, actions, lang="English"):
     assert "restart_nginx" in actions; return picked
 remediation.ask_ai = fake_ai
 for t in ("remediation_policies", "profiles", "telegram_link_codes"): F.S.setdefault(t, [])

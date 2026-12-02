@@ -23,7 +23,7 @@ def now_iso():
     return datetime.now(timezone.utc).isoformat()
 
 
-async def ask_ai(site: dict, check: dict, result: dict, actions: dict) -> dict | None:
+async def ask_ai(site: dict, check: dict, result: dict, actions: dict, lang: str = "English") -> dict | None:
     if not config.ANTHROPIC_API_KEY or not actions:
         return None
     prompt = (
@@ -35,6 +35,7 @@ async def ask_ai(site: dict, check: dict, result: dict, actions: dict) -> dict |
         + "\n\nPick AT MOST ONE action that is likely to fix this specific failure and is safe to run. "
           "If none clearly fits, choose null. Reply with JSON only: "
           '{"action": "<id or null>", "reason": "<one short sentence>"}'
+          f" Write the reason in {lang}."
     )
     try:
         async with httpx.AsyncClient(timeout=45) as c:
@@ -73,7 +74,8 @@ async def propose(site: dict, check: dict, result: dict, incident_id: str):
         if len(recent) >= (pol[0].get("max_actions_per_hour", 5) if pol else 5):
             await db.audit(site["id"], "system", "remediation.rate_limited")
             return
-        plan = await ask_ai(site, check, result, actions)
+        from .incidents import LANG_NAMES, owner_locale
+        plan = await ask_ai(site, check, result, actions, LANG_NAMES[await owner_locale(site["id"])])
         if not plan:
             await db.audit(site["id"], "ai", "remediation.no_action", {"check": check["name"]})
             return

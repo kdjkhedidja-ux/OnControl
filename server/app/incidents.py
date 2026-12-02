@@ -32,7 +32,7 @@ async def diagnose(site: dict, check: dict, result: dict) -> str | None:
     lang = LANG_NAMES[await owner_locale(site["id"])]
     prompt = (f"Website {site['url']} — monitoring check '{check['name']}' (type {check['kind']}) failed.\n"
               f"Result: {json.dumps(result)[:2000]}\n"
-              f"In 3 short sentences: likely cause and what the owner should check first. Plain text. Write in {lang}.")
+              f"In at most 2 short sentences (under 280 characters): the likely cause and the first thing to check. Plain text, no markdown. Write in {lang}.")
     try:
         async with httpx.AsyncClient(timeout=45) as c:
             r = await c.post("https://api.anthropic.com/v1/messages",
