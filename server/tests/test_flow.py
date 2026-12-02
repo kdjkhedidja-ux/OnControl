@@ -6,7 +6,7 @@ os.environ.update(SUPABASE_URL="http://fake", SUPABASE_SECRET_KEY="x", ENABLE_SC
 from app import db, alerts, scheduler, main
 from fastapi.testclient import TestClient
 
-S = {t: [] for t in "sites checks agents agent_secrets agent_enrollments check_results incidents remediation_actions audit_log notification_channels".split()}
+S = {t: [] for t in "sites checks agents agent_secrets agent_enrollments check_results incidents remediation_actions remediation_policies profiles telegram_link_codes audit_log notification_channels".split()}
 SENT = []
 
 def match(row, params):

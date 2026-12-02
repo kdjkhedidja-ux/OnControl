@@ -56,6 +56,8 @@ async def loop():
         try:
             await run_due_checks()
             await mark_offline_agents()
+            from . import remediation
+            await remediation.expire_stale()
         except Exception:
             log.exception("scheduler tick failed")
         await asyncio.sleep(config.SCHEDULER_TICK)

@@ -60,11 +60,13 @@ async def record(site: dict, check: dict, result: dict):
                                              "select": "id", "limit": "1"})
     if not ok and not open_inc:
         diagnosis = await diagnose(site, check, result)
-        await db.insert("incidents", {"site_id": site["id"], "check_id": check["id"],
-                                      "title": f"{check['name']}: {result.get('detail', 'failed')}"[:200],
-                                      "ai_diagnosis": diagnosis, "last_alert_at": now_iso()}, returning=False)
+        inc = (await db.insert("incidents", {"site_id": site["id"], "check_id": check["id"],
+                                             "title": f"{check['name']}: {result.get('detail', 'failed')}"[:200],
+                                             "ai_diagnosis": diagnosis, "last_alert_at": now_iso()}))[0]
         await db.audit(site["id"], "system", "incident.opened", {"check": check["name"]})
         await alerts.notify(site, check["name"], "down", result.get("detail", ""), diagnosis)
+        from . import remediation
+        await remediation.propose(site, check, result, inc["id"])
     elif ok and open_inc:
         await db.update("incidents", {"id": f"eq.{open_inc[0]['id']}"},
                         {"status": "resolved", "resolved_at": now_iso()})

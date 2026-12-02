@@ -13,7 +13,7 @@ import sys
 import time
 import urllib.request
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 CONF_DIR = "/etc/oncontrol"
 STATE = f"{CONF_DIR}/agent.json"
 ACTIONS = f"{CONF_DIR}/actions.json"
@@ -105,8 +105,9 @@ def run():
     auth = f"{st['agent_id']}.{st['key']}"
     while True:
         try:
-            reply = post(st["api"], "/agent/heartbeat", {"results": collect(), "version": VERSION}, auth)
             allowed = json.load(open(ACTIONS)) if os.path.exists(ACTIONS) else {}
+            reply = post(st["api"], "/agent/heartbeat",
+                         {"results": collect(), "version": VERSION, "actions": allowed}, auth)
             for cmd in reply.get("commands", []):
                 action = cmd.get("action_id")
                 if action not in allowed:  # the local allowlist is the final authority

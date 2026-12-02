@@ -95,6 +95,7 @@ class Result(BaseModel):
 class HeartbeatIn(BaseModel):
     results: list[Result] = []
     version: str | None = None
+    actions: dict[str, str] | None = None  # the agent's LOCAL allowlist (id -> command)
 
 
 @router.post("/agent/heartbeat")
@@ -102,8 +103,10 @@ async def heartbeat(body: HeartbeatIn, authorization: str | None = Header(None))
     agent = await require_agent(authorization)
     site = (await db.select("sites", {"id": f"eq.{agent['site_id']}", "select": "id,name,url"}))[0]
     was_offline = agent["status"] == "offline"
-    await db.update("agents", {"id": f"eq.{agent['id']}"},
-                    {"status": "online", "last_seen_at": now_iso(), "version": body.version or agent.get("version")})
+    upd = {"status": "online", "last_seen_at": now_iso(), "version": body.version or agent.get("version")}
+    if body.actions is not None:
+        upd["actions"] = {k[:64]: v[:300] for k, v in list(body.actions.items())[:50]}
+    await db.update("agents", {"id": f"eq.{agent['id']}"}, upd)
     if was_offline:
         await db.audit(site["id"], f"agent:{agent['id']}", "agent.online")
 
@@ -123,6 +126,7 @@ async def heartbeat(body: HeartbeatIn, authorization: str | None = Header(None))
     # Approved remediation actions -> hand to agent (it only runs ones in its local allowlist)
     approved = await db.select("remediation_actions", {"site_id": f"eq.{site['id']}", "status": "eq.approved",
                                                        "select": "id,action_id"})
+    # decision endpoint for the dashboard lives in remediation_router below
     return {"ok": True, "commands": approved}
 
 
@@ -143,4 +147,25 @@ async def action_result(body: ActionResultIn, authorization: str | None = Header
         raise HTTPException(404, "action not found")
     await db.audit(agent["site_id"], f"agent:{agent['id']}", "action.executed",
                    {"action": rows[0]["action_id"], "success": body.success})
+    site = (await db.select("sites", {"id": f"eq.{agent['site_id']}", "select": "id,name,url"}))[0]
+    from . import alerts
+    await alerts.notify_action(site, rows[0], "executed" if body.success else "failed")
     return {"ok": True}
+
+
+# ---------- customer: approve / reject from the dashboard ----------
+class DecisionIn(BaseModel):
+    approve: bool
+
+
+@router.post("/actions/{action_id}/decision")
+async def decision(action_id: str, body: DecisionIn, authorization: str | None = Header(None)):
+    user = await require_user(authorization)
+    rows = await db.select("remediation_actions", {"id": f"eq.{action_id}", "select": "id,site_id,sites(owner_id)"})
+    if not rows or (rows[0].get("sites") or {}).get("owner_id") != user["id"]:
+        raise HTTPException(404, "action not found")
+    from . import remediation
+    row = await remediation.decide(action_id, body.approve, "dashboard", user["id"])
+    if not row:
+        raise HTTPException(409, "action is no longer pending")
+    return {"ok": True, "status": row["status"]}

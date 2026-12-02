@@ -158,6 +158,14 @@
     "telegramHelp": "يفتح @OnControlAlertsBot — اضغط Start فتصلك التنبيهات في تلك المحادثة. تظهر هنا خلال ثوانٍ.",
     "discordUrl": "رابط Webhook في Discord (إعدادات القناة ← Integrations ← Webhooks)",
     "slackUrl": "رابط Incoming Webhook في Slack (https://hooks.slack.com/…)",
-    "webhookUrl": "https://your-server.com/oncontrol-webhook"
+    "webhookUrl": "https://your-server.com/oncontrol-webhook",
+    "fixHistory": "آخر الإصلاحات",
+    "fixStatus": {
+      "approved": "تمت الموافقة",
+      "executed": "نُفّذ",
+      "failed": "فشل",
+      "rejected": "مرفوض",
+      "expired": "انتهى"
+    }
   }
 }

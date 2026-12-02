@@ -158,6 +158,14 @@
     "telegramHelp": "Ouvre @OnControlAlertsBot — touchez Démarrer et les alertes arrivent dans ce chat. Il apparaît ici en quelques secondes.",
     "discordUrl": "URL du webhook Discord (Paramètres du salon → Intégrations → Webhooks)",
     "slackUrl": "URL du webhook entrant Slack (https://hooks.slack.com/…)",
-    "webhookUrl": "https://votre-serveur.com/oncontrol-webhook"
+    "webhookUrl": "https://votre-serveur.com/oncontrol-webhook",
+    "fixHistory": "Correctifs récents",
+    "fixStatus": {
+      "approved": "validé",
+      "executed": "appliqué",
+      "failed": "échoué",
+      "rejected": "refusé",
+      "expired": "expiré"
+    }
   }
 }

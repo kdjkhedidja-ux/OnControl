@@ -67,14 +67,15 @@ async def send_email(to: str, subject: str, body: str):
                 json={"from": config.ALERT_FROM, "to": [to], "subject": subject, "text": body})
 
 
-async def send_telegram(chat_id: str, subject: str, body: str, site_id: str, locale: str):
+async def send_telegram(chat_id: str, subject: str, body: str, site_id: str, locale: str, buttons: list | None = None):
     if not config.TELEGRAM_BOT_TOKEN:
         log.info("[telegram disabled] -> %s", chat_id)
         return
     text = f"<b>{html.escape(subject)}</b>\n\n{html.escape(body.split(chr(10), 2)[-1])}"[:4000]
+    kb = (buttons or []) + [[{"text": T.get(locale, T["en"])["dash"], "url": dashboard_url(site_id)}]]
     await _post(f"https://api.telegram.org/bot{config.TELEGRAM_BOT_TOKEN}/sendMessage", json={
         "chat_id": chat_id, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True,
-        "reply_markup": {"inline_keyboard": [[{"text": T.get(locale, T["en"])["dash"], "url": dashboard_url(site_id)}]]},
+        "reply_markup": {"inline_keyboard": kb},
     })
 
 
@@ -140,3 +141,61 @@ async def notify(site: dict, check_name: str, kind: str, detail: str, diagnosis:
             err = str(e).replace(config.TELEGRAM_BOT_TOKEN, "***") if config.TELEGRAM_BOT_TOKEN else str(e)
             log.error("alert via %s failed: %s", ch["kind"], err[:200])
             await db.audit(site["id"], "system", "alert.failed", {"channel": ch["kind"], "error": err[:200]})
+
+
+# ---------- remediation messages ----------
+A = {
+    "en": {"approval": "🛠 {site}: fix proposed — {action}", "queued": "🤖 {site}: auto-fix running — {action}",
+           "executed": "✅ {site}: fix applied — {action}", "failed": "❌ {site}: fix failed — {action}",
+           "why": "Why", "ask": "Approve to run it on your server (expires in 1 hour).", "out": "Output",
+           "yes": "✅ Approve", "no": "❌ Reject"},
+    "fr": {"approval": "🛠 {site} : correctif proposé — {action}", "queued": "🤖 {site} : correctif auto en cours — {action}",
+           "executed": "✅ {site} : correctif appliqué — {action}", "failed": "❌ {site} : échec du correctif — {action}",
+           "why": "Pourquoi", "ask": "Validez pour l’exécuter sur votre serveur (expire dans 1 heure).", "out": "Sortie",
+           "yes": "✅ Valider", "no": "❌ Refuser"},
+    "ar": {"approval": "🛠 {site}: إصلاح مقترح — {action}", "queued": "🤖 {site}: إصلاح تلقائي قيد التنفيذ — {action}",
+           "executed": "✅ {site}: تم الإصلاح — {action}", "failed": "❌ {site}: فشل الإصلاح — {action}",
+           "why": "السبب", "ask": "وافق لتنفيذه على خادمك (ينتهي خلال ساعة).", "out": "المخرجات",
+           "yes": "✅ موافقة", "no": "❌ رفض"},
+}
+
+
+async def notify_action(site: dict, action: dict, kind: str):
+    """kind: approval | queued | executed | failed"""
+    channels = await db.select("notification_channels",
+                               {"site_id": f"eq.{site['id']}", "enabled": "eq.true", "select": "*"})
+    for ch in channels:
+        loc = ch.get("locale", "en")
+        a = A.get(loc, A["en"])
+        subject = a[kind].format(site=site["name"], action=action["action_id"])
+        lines = []
+        if action.get("reason"):
+            lines.append(f"{a['why']}: {action['reason']}")
+        if kind == "approval":
+            lines.append(a["ask"])
+        if kind in ("executed", "failed") and action.get("output"):
+            lines.append(f"{a['out']}: {action['output'][:500]}")
+        body = subject + "\n\n" + "\n".join(lines)
+        try:
+            k = ch["kind"]
+            if k == "telegram":
+                btns = [[{"text": a["yes"], "callback_data": f"a:{action['id']}:y"},
+                         {"text": a["no"], "callback_data": f"a:{action['id']}:n"}]] if kind == "approval" else None
+                await send_telegram(ch["target"], subject, body, site["id"], loc, btns)
+            elif k == "email":
+                await send_email(ch["target"], subject, body + f"\n\n{T.get(loc, T['en'])['dash']}: {dashboard_url(site['id'])}")
+            elif k == "discord":
+                await send_discord(ch["target"], "up" if kind == "executed" else "down", subject, body, site["id"])
+            elif k == "slack":
+                await send_slack(ch["target"], subject, body, site["id"], loc)
+            elif k == "webhook":
+                await send_webhook(ch["target"], {"event": f"action.{kind}", "site": {"id": site["id"], "name": site["name"]},
+                                                  "action": action["action_id"], "action_id": action["id"],
+                                                  "reason": action.get("reason"), "output": action.get("output"),
+                                                  "dashboard_url": dashboard_url(site["id"]),
+                                                  "at": datetime.now(timezone.utc).isoformat()})
+            elif k == "whatsapp":
+                await send_whatsapp(ch["target"], body)
+        except (httpx.HTTPError, ValueError) as e:
+            err = str(e).replace(config.TELEGRAM_BOT_TOKEN, "***") if config.TELEGRAM_BOT_TOKEN else str(e)
+            log.error("action notice via %s failed: %s", ch["kind"], err[:200])

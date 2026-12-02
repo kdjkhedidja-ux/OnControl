@@ -45,10 +45,48 @@ async def setup_webhook():
         return
     try:
         res = await tg("setWebhook", {"url": f"{config.PUBLIC_API_URL}/telegram/webhook", "secret_token": webhook_secret(),
-                                      "allowed_updates": ["message"], "drop_pending_updates": True})
+                                      "allowed_updates": ["message", "callback_query"], "drop_pending_updates": True})
         log.info("telegram setWebhook: %s", res.get("description"))
     except httpx.HTTPError as e:
         log.error("telegram setWebhook failed: %s", type(e).__name__)  # never log the URL (contains the token)
+
+
+
+DECIDED = {
+    "en": {"y": "✅ Approved — the agent will run it within a minute.", "n": "❌ Rejected — nothing will run.",
+           "gone": "This request is no longer pending (already decided or expired).", "deny": "Not allowed."},
+    "fr": {"y": "✅ Validé — l’agent l’exécutera d’ici une minute.", "n": "❌ Refusé — rien ne sera exécuté.",
+           "gone": "Cette demande n’est plus en attente (déjà traitée ou expirée).", "deny": "Non autorisé."},
+    "ar": {"y": "✅ تمت الموافقة — سينفّذه الوكيل خلال دقيقة.", "n": "❌ تم الرفض — لن يُنفَّذ أي شيء.",
+           "gone": "هذا الطلب لم يعد بانتظار القرار (اتُّخذ قرار سابق أو انتهت مدته).", "deny": "غير مسموح."},
+}
+
+
+async def handle_callback(cq: dict):
+    from . import remediation
+    data = cq.get("data") or ""
+    chat_id = str(((cq.get("message") or {}).get("chat") or {}).get("id", ""))
+    lang = ((cq.get("from") or {}).get("language_code") or "en")[:2]
+    lang = lang if lang in DECIDED else "en"
+    parts = data.split(":")
+    if len(parts) != 3 or parts[0] != "a" or parts[2] not in ("y", "n"):
+        return await tg("answerCallbackQuery", {"callback_query_id": cq["id"]})
+    action_id, choice = parts[1], parts[2]
+    rows = await db.select("remediation_actions", {"id": f"eq.{action_id}", "select": "id,site_id"})
+    # Only a chat that is linked (and enabled) for THIS site may decide
+    linked = rows and await db.select("notification_channels", {
+        "site_id": f"eq.{rows[0]['site_id']}", "kind": "eq.telegram", "target": f"eq.{chat_id}",
+        "enabled": "eq.true", "select": "id,locale"})
+    if not linked:
+        return await tg("answerCallbackQuery", {"callback_query_id": cq["id"], "text": DECIDED[lang]["deny"], "show_alert": True})
+    loc = linked[0].get("locale") if linked[0].get("locale") in DECIDED else lang
+    row = await remediation.decide(action_id, choice == "y", f"telegram:{chat_id}")
+    msg = DECIDED[loc][choice] if row else DECIDED[loc]["gone"]
+    await tg("answerCallbackQuery", {"callback_query_id": cq["id"], "text": msg})
+    m = cq.get("message") or {}
+    # Replace the buttons with the decision so it can't be pressed twice
+    await tg("editMessageReplyMarkup", {"chat_id": chat_id, "message_id": m.get("message_id"), "reply_markup": {"inline_keyboard": []}})
+    await tg("sendMessage", {"chat_id": chat_id, "text": msg, "reply_to_message_id": m.get("message_id")})
 
 
 @router.post("/sites/{site_id}/telegram-link")
@@ -71,6 +109,9 @@ async def webhook(request: Request, x_telegram_bot_api_secret_token: str | None 
     if not config.TELEGRAM_BOT_TOKEN or not hmac.compare_digest(x_telegram_bot_api_secret_token or "", webhook_secret()):
         raise HTTPException(403, "forbidden")
     upd = await request.json()
+    if upd.get("callback_query"):
+        await handle_callback(upd["callback_query"])
+        return {"ok": True}
     msg = upd.get("message") or {}
     chat_id = str((msg.get("chat") or {}).get("id", ""))
     text = (msg.get("text") or "").strip()

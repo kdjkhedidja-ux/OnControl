@@ -32,13 +32,14 @@ function Site() {
       sb.from("agents").select("*").eq("site_id", id).order("created_at"),
       sb.from("notification_channels").select("*").eq("site_id", id).order("created_at"),
       sb.from("remediation_policies").select("*").eq("site_id", id).single(),
-      sb.from("remediation_actions").select("*").eq("site_id", id).eq("status", "pending_approval"),
+      sb.from("remediation_actions").select("*").eq("site_id", id).order("requested_at", { ascending: false }).limit(10),
     ]);
     if (site.error) return router.replace("/dashboard");
     const latest = {};
     for (const r of results.data || []) if (!latest[r.check_id]) latest[r.check_id] = r;
     setD({ site: site.data, checks: checks.data || [], latest, incidents: incidents.data || [], agents: agents.data || [],
-           channels: channels.data || [], policy: policy.data, actions: actions.data || [] });
+           channels: channels.data || [], policy: policy.data, actions: (actions.data || []).filter((a) => a.status === "pending_approval"),
+           history: (actions.data || []).filter((a) => a.status !== "pending_approval") });
   }, [id, router]);
 
   useEffect(() => { if (session) { load(); const i = setInterval(load, 20000); return () => clearInterval(i); } }, [session, load]);
@@ -76,8 +77,14 @@ function Site() {
     if (w) w.location.href = url; else window.location.href = url;
   };
 
-  const decide = (a, status) => run(() => supabase().from("remediation_actions")
-    .update({ status, decided_by: session.user.id, decided_at: new Date().toISOString() }).eq("id", a.id));
+  const decide = async (a, status) => {
+    setErr(null);
+    const r = await fetch(`${API_URL}/actions/${a.id}/decision`, {
+      method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ approve: status === "approved" }) });
+    if (!r.ok) setErr(t.app.error);
+    await load();
+  };
 
   if (!session || !d) return session ? <AppHeader /> : null;
   const { site } = d;
@@ -102,8 +109,11 @@ function Site() {
           <Card title={`⚠ ${t.app.pending}`} className="mb-4 border-white/30">
             <ul className="space-y-2">
               {d.actions.map((a) => (
-                <li key={a.id} className="flex items-center justify-between gap-3">
-                  <span className="font-mono text-sm" dir="ltr">{a.action_id}</span>
+                <li key={a.id} className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="min-w-0">
+                    <span className="block font-mono text-sm" dir="ltr">{a.action_id}</span>
+                    {a.reason && <span className="block text-xs text-muted">🤖 {a.reason}</span>}
+                  </span>
                   <span className="flex gap-2">
                     <Button onClick={() => decide(a, "approved")}>{t.app.approve}</Button>
                     <Button variant="ghost" onClick={() => decide(a, "rejected")}>{t.app.reject}</Button>
@@ -207,6 +217,21 @@ function Site() {
                   </label>
                 ))}
               </div>
+              {d.history.length > 0 && (
+                <div className="mt-4 border-t border-line pt-3">
+                  <p className="mb-2 text-xs text-faint">{t.app.fixHistory}</p>
+                  <ul className="space-y-1.5">
+                    {d.history.map((a) => (
+                      <li key={a.id} className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-mono" dir="ltr">{a.action_id}</span>
+                        <span className={a.status === "executed" ? "text-ok" : a.status === "failed" ? "text-bad" : "text-faint"}>
+                          {t.app.fixStatus[a.status] || a.status} · {timeAgo(a.requested_at, locale)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </Card>
 
             <Card title={t.app.alerts}>

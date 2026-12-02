@@ -22,3 +22,8 @@ async def install_sh(request: Request):
 @router.get("/agent.py", response_class=PlainTextResponse)
 async def agent_py():
     return (DIST / "oncontrol_agent.py").read_text()
+
+
+@router.get("/demo.sh", response_class=PlainTextResponse)
+async def demo_sh(request: Request):
+    return (DIST / "demo-server.sh").read_text().replace("__API__", _base(request))
