@@ -8,6 +8,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import agents, config, install, scheduler, telegram
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+# httpx logs full request URLs at INFO — the Telegram bot token is part of the URL, so never log them.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 
 @asynccontextmanager

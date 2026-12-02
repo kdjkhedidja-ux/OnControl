@@ -137,5 +137,6 @@ async def notify(site: dict, check_name: str, kind: str, detail: str, diagnosis:
             elif k == "whatsapp":
                 await send_whatsapp(ch["target"], body)
         except (httpx.HTTPError, ValueError) as e:
-            log.error("alert via %s failed: %s", ch["kind"], e)
-            await db.audit(site["id"], "system", "alert.failed", {"channel": ch["kind"], "error": str(e)[:200]})
+            err = str(e).replace(config.TELEGRAM_BOT_TOKEN, "***") if config.TELEGRAM_BOT_TOKEN else str(e)
+            log.error("alert via %s failed: %s", ch["kind"], err[:200])
+            await db.audit(site["id"], "system", "alert.failed", {"channel": ch["kind"], "error": err[:200]})

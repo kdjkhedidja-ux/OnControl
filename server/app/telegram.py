@@ -48,7 +48,7 @@ async def setup_webhook():
                                       "allowed_updates": ["message"], "drop_pending_updates": True})
         log.info("telegram setWebhook: %s", res.get("description"))
     except httpx.HTTPError as e:
-        log.error("telegram setWebhook failed: %s", e)
+        log.error("telegram setWebhook failed: %s", type(e).__name__)  # never log the URL (contains the token)
 
 
 @router.post("/sites/{site_id}/telegram-link")
