@@ -66,7 +66,7 @@ async def run():
     import httpx
     class R:
         def raise_for_status(self): pass
-        def json(self): return {"content": [{"text": '{"action":"rm_rf_everything","reason":"x"}'}]}
+        def json(self): return {"content": [{"type": "thinking", "thinking": "..."}, {"type": "text", "text": '{"action":"rm_rf_everything","reason":"x"}'}]}
     class C:
         def __init__(self, **k): pass
         async def __aenter__(self): return self

@@ -31,6 +31,28 @@ ACTIONS = {"goto", "click", "fill", "press", "expect_text", "expect_url", "wait"
 KEYS = {"Enter", "Tab", "Escape", "ArrowDown", "ArrowUp", "Space"}
 
 
+FIELD = {"goto": "url", "click": "target", "fill": "target", "press": "key", "expect_text": "text",
+         "expect_url": "contains", "wait": "ms"}
+
+
+def normalize(steps):
+    """Accept common model shapes: {"click": "Buy"}, {"click": {"target": "Buy"}}, {"type": "click", ...}."""
+    if not isinstance(steps, list):
+        return steps
+    out = []
+    for s in steps:
+        if isinstance(s, dict) and "action" not in s:
+            if s.get("type") in ACTIONS:
+                s = {**s, "action": s["type"]}
+            else:
+                keys = [k for k in s if k in ACTIONS]
+                if len(keys) == 1:
+                    k, v = keys[0], s[keys[0]]
+                    s = {"action": k, **v} if isinstance(v, dict) else {"action": k, FIELD[k]: v, **{x: y for x, y in s.items() if x != k}}
+        out.append(s)
+    return out
+
+
 def validate_steps(steps) -> list[dict]:
     if not isinstance(steps, list) or not steps:
         raise ValueError("no steps")
@@ -157,6 +179,7 @@ async def draft(site_id: str, body: DraftIn, authorization: str | None = Header(
         "a field's label or placeholder, or a CSS selector like #email. Prefer visible text from the list above. "
         "The browser is already on the start URL, so do not begin with goto. End with at least one expect_text or "
         f"expect_url that proves the journey worked. At most {MAX_STEPS} steps. "
+        'Each step is an object with an "action" field, e.g. {"action": "click", "target": "Add to cart"}. '
         'Reply with JSON only: {"steps": [...]}'
     )
     try:
@@ -166,9 +189,13 @@ async def draft(site_id: str, body: DraftIn, authorization: str | None = Header(
                              json={"model": config.AI_MODEL, "max_tokens": 1200,
                                    "messages": [{"role": "user", "content": prompt}]})
             r.raise_for_status()
-            text = r.json()["content"][0]["text"]
-        steps = validate_steps(json.loads(text[text.find("{"): text.rfind("}") + 1]).get("steps"))
-    except (httpx.HTTPError, ValueError, KeyError, IndexError) as e:
-        log.warning("journey draft failed: %s", type(e).__name__)
+            data = r.json()
+        text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
+        raw = json.loads(text[text.find("{"): text.rfind("}") + 1])
+        steps = validate_steps(normalize(raw.get("steps") if isinstance(raw, dict) else raw))
+    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, AttributeError) as e:
+        log.warning("journey draft failed: %s %s | stop=%s blocks=%s", type(e).__name__, str(e)[:120],
+                    locals().get("data", {}).get("stop_reason") if isinstance(locals().get("data"), dict) else None,
+                    [b.get("type") for b in locals().get("data", {}).get("content", [])] if isinstance(locals().get("data"), dict) else None)
         raise HTTPException(422, "could not turn this description into steps; try describing it more concretely")
     return {"steps": steps, "readable": [describe(s) for s in steps]}

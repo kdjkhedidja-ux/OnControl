@@ -47,7 +47,7 @@ async def ask_ai(site: dict, check: dict, result: dict, actions: dict, lang: str
                              json={"model": config.AI_MODEL, "max_tokens": 200,
                                    "messages": [{"role": "user", "content": prompt}]})
             r.raise_for_status()
-            text = r.json()["content"][0]["text"]
+            text = "".join(b.get("text", "") for b in r.json().get("content", []) if b.get("type") == "text")
         plan = json.loads(text[text.find("{"): text.rfind("}") + 1])
     except (httpx.HTTPError, ValueError, KeyError, IndexError) as e:
         log.warning("AI remediation request failed: %s", type(e).__name__)

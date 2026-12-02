@@ -9,7 +9,7 @@ journeys.page_outline = no_outline
 config.ANTHROPIC_API_KEY = "k"
 class R:
     def raise_for_status(self): pass
-    def json(self): return {"content": [{"text": json.dumps({"steps": [{"action": "click", "target": "Add to cart"}, {"action": "click", "target": "Checkout"}, {"action": "expect_text", "text": "Order confirmed"}]})}]}
+    def json(self): return {"content": [{"type": "thinking", "thinking": "..."}, {"type": "text", "text": json.dumps({"steps": [{"action": "click", "target": "Add to cart"}, {"action": "click", "target": "Checkout"}, {"action": "expect_text", "text": "Order confirmed"}]})}]}
 class C:
     def __init__(self, **k): pass
     async def __aenter__(self): return self
