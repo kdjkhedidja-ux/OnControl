@@ -115,7 +115,11 @@ function Site() {
       const { data: d } = await sb.from("journey_drafts").select("status,steps,progress,error").eq("id", data.id).single();
       if (!d) continue;
       if (d.status === "done") { setSteps(d.steps); break; }
-      if (d.status === "failed") { setErr(`${t.app.journeyFailed} (${d.error})`); break; }
+      if (d.status === "failed") {
+        setErr(`${t.app.journeyFailed} (${d.error})${d.steps?.length ? ` — ${t.app.journeyPartial}` : ""}`);
+        if (d.steps?.length) setSteps(d.steps);
+        break;
+      }
       if (d.progress) setProgress(d.progress);
     }
     setDrafting(false); setProgress(null);

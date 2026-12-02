@@ -201,6 +201,7 @@
     "showScreenshot": "What the browser saw",
     "hideScreenshot": "Hide screenshot",
     "noScreenshot": "No screenshot yet",
-    "journeyOpening": "AI is opening your site in a real browser…"
+    "journeyOpening": "AI is opening your site in a real browser…",
+    "journeyPartial": "the steps that worked are below; you can save them as they are."
   }
 }

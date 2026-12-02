@@ -201,6 +201,7 @@
     "showScreenshot": "Ce que le navigateur a vu",
     "hideScreenshot": "Masquer la capture",
     "noScreenshot": "Pas encore de capture",
-    "journeyOpening": "L’IA ouvre votre site dans un vrai navigateur…"
+    "journeyOpening": "L’IA ouvre votre site dans un vrai navigateur…",
+    "journeyPartial": "les étapes qui ont réussi sont ci-dessous ; vous pouvez les enregistrer telles quelles."
   }
 }

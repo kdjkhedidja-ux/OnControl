@@ -75,11 +75,30 @@ async def _ask(messages: list) -> dict:
     async with httpx.AsyncClient(timeout=60) as c:
         r = await c.post("https://api.anthropic.com/v1/messages",
                          headers={"x-api-key": config.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01"},
-                         json={"model": config.AI_MODEL, "max_tokens": 400, "system": RULES, "messages": messages})
+                         json={"model": config.AI_MODEL, "max_tokens": 1000, "system": RULES, "messages": messages})
         r.raise_for_status()
         data = r.json()
     text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
-    return json.loads(text[text.find("{"): text.rfind("}") + 1])
+    return first_json(text)
+
+
+def first_json(text: str) -> dict:
+    """First JSON object in a reply, tolerating prose, code fences or several objects in a row."""
+    dec = json.JSONDecoder()
+    i = text.find("{")
+    while i != -1:
+        try:
+            obj, _ = dec.raw_decode(text, i)
+            if isinstance(obj, dict):
+                if isinstance(obj.get("steps"), list) and obj["steps"]:  # several steps at once: take the first
+                    return {"step": obj["steps"][0]}
+                if "action" in obj:  # a bare step
+                    return {"step": obj}
+                return obj
+        except json.JSONDecodeError:
+            pass
+        i = text.find("{", i + 1)
+    raise ValueError("no JSON in reply")
 
 
 async def explore(browser, url: str, goal: str, progress=None) -> list[dict]:
@@ -104,7 +123,15 @@ async def explore(browser, url: str, goal: str, progress=None) -> list[dict]:
         history = [{"role": "user", "content": f"Goal (written by the site owner): {goal}\n\nCurrent page:\n"
                                                f"{_page_text(await page.evaluate(PAGE_JS))}"}]
         for _ in range(MAX_TURNS):
-            ans = await _ask(history)
+            try:
+                ans = await _ask(history)
+            except ValueError:  # unreadable reply: ask again instead of giving up
+                fails += 1
+                if fails > MAX_FAILS:
+                    raise ValueError("the AI replies could not be read")
+                history.append({"role": "assistant", "content": "(unreadable)"})
+                history.append({"role": "user", "content": "Reply with exactly ONE JSON object, nothing else."})
+                continue
             history.append({"role": "assistant", "content": json.dumps(ans)})
             if ans.get("impossible"):
                 raise ValueError(str(ans["impossible"])[:200])
@@ -177,6 +204,6 @@ async def _run_draft(browser, d: dict):
     except Exception as e:
         reason = "took too long (4 min)" if isinstance(e, asyncio.TimeoutError) else \
             (str(e) if isinstance(e, ValueError) else f"{type(e).__name__}")
-        await db.update("journey_drafts", {"id": f"eq.{d['id']}"},
+        await db.update("journey_drafts", {"id": f"eq.{d['id']}"},  # steps recorded so far stay, for review
                         {"status": "failed", "error": reason[:300], "updated_at": stamp()})
         log.warning("journey draft %s failed: %s", d["id"], reason[:200])
