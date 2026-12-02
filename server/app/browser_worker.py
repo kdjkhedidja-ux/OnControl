@@ -6,6 +6,7 @@ Checks of kind "browser" have config:
    "contains": "optional text", "fail_on_js_errors": true}
 """
 import asyncio
+import json
 import ipaddress
 import logging
 import os
@@ -58,22 +59,66 @@ def _literal_private(host: str | None) -> bool:
 CSS_LIKE = re.compile(r"^(css=|[#.\[]|[a-z0-9]+[#.\[])", re.I)
 
 
-async def locate(page, target: str, timeout_ms: int = 10000):
-    """Find an element by visible text / label / placeholder, or by CSS selector. Polls until it appears."""
-    if CSS_LIKE.match(target):
-        loc = page.locator(target.removeprefix("css=")).first
-        await loc.wait_for(state="visible", timeout=timeout_ms)
-        return loc
+FIELD_SEL = "input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable=true]"
+
+
+def _field_candidates(page, target: str):
+    t = target.strip()
+    low = t.lower()
+    yield page.get_by_label(t, exact=True)
+    yield page.get_by_placeholder(t, exact=True)
+    yield page.get_by_role("textbox", name=t, exact=True)
+    if "password" in low or "mot de passe" in low or "كلمة" in t:
+        yield page.locator("input[type=password]")
+    if "mail" in low or "بريد" in t:
+        yield page.locator("input[type=email], input[name*=mail i], input[id*=mail i]")
+    safe = re.sub(r"[^\w-]", "", low)
+    if safe:
+        yield page.locator(f"input[name*={safe} i], input[id*={safe} i], textarea[name*={safe} i]")
+    yield page.get_by_label(t)
+    yield page.get_by_placeholder(t)
+    yield page.get_by_role("textbox", name=t)
+
+
+def _click_candidates(page, target: str):
+    for exact in (True, False):
+        yield page.get_by_role("button", name=target, exact=exact)
+        yield page.get_by_role("link", name=target, exact=exact)
+        yield page.get_by_role("menuitem", name=target, exact=exact)
+        yield page.get_by_role("tab", name=target, exact=exact)
+    yield page.get_by_label(target)
+    yield page.get_by_text(target, exact=False)
+
+
+async def _usable(loc, field: bool):
+    n = min(await loc.count(), 5)
+    for k in range(n):
+        el = loc.nth(k)
+        try:
+            if not await el.is_visible():
+                continue
+            if field and not (await el.evaluate(f"e => e.matches({json.dumps(FIELD_SEL)})") and await el.is_editable()):
+                continue
+            return el
+        except Exception:
+            continue
+    return None
+
+
+async def locate(page, target: str, timeout_ms: int = 10000, field: bool = False):
+    """Find an element by visible text / label / placeholder, or by CSS selector. Polls until it appears.
+    For fields (fill), only real editable inputs count, so a 'Forgot password?' link or a
+    'Show password' button never wins over the password box itself."""
     deadline = time.monotonic() + timeout_ms / 1000
     while True:
-        for cand in (page.get_by_role("button", name=target), page.get_by_role("link", name=target),
-                     page.get_by_label(target), page.get_by_placeholder(target), page.get_by_text(target, exact=False)):
-            if await cand.count():
-                first = cand.first
-                if await first.is_visible():
-                    return first
+        cands = [page.locator(target.removeprefix("css="))] if CSS_LIKE.match(target) else \
+            (_field_candidates(page, target) if field else _click_candidates(page, target))
+        for cand in cands:
+            el = await _usable(cand, field)
+            if el is not None:
+                return el
         if time.monotonic() > deadline:
-            raise LookupError(f"element '{target[:60]}' not found")
+            raise LookupError(f"{'field' if field else 'element'} '{target[:60]}' not found")
         await page.wait_for_timeout(300)
 
 
@@ -89,7 +134,7 @@ async def run_steps(page, steps: list[dict]) -> tuple[bool, str]:
                 await (await locate(page, st["target"])).click(timeout=10000)
                 await page.wait_for_load_state("load", timeout=15000)
             elif a == "fill":
-                await (await locate(page, st["target"])).fill(st["value"], timeout=10000)
+                await (await locate(page, st["target"], field=True)).fill(st["value"], timeout=10000)
             elif a == "press":
                 await page.keyboard.press(st["key"])
                 await page.wait_for_load_state("load", timeout=15000)
