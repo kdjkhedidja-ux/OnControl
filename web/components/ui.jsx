@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LOCALES, useI18n } from "./i18n";
 import { supabase } from "../lib/supabase";
 
@@ -28,18 +28,48 @@ async function saveAlertLanguage(locale) {
   } catch {}
 }
 
+/** Pill button showing the current language; the list opens anchored under it and closes on pick. */
+export function LangMenu({ value, onChange, label, small = false }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const btn = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === "Escape") { setOpen(false); btn.current?.focus(); } };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  const pick = (k) => { setOpen(false); btn.current?.focus(); if (k !== value) onChange(k); };
+  const size = small ? "px-3 py-1 text-xs" : "px-4 py-2 text-sm";
+  return (
+    <div ref={ref} className="relative">
+      <button ref={btn} type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={label}
+        onClick={() => setOpen((o) => !o)}
+        className={`rounded-full border border-line-strong font-medium transition-colors hover:bg-white hover:text-black ${size} ${open ? "bg-white text-black" : ""}`}>
+        {LOCALES[value]?.label || value}
+      </button>
+      {open && (
+        <ul role="listbox" aria-label={label}
+          className="absolute end-0 top-full z-50 mt-2 min-w-[150px] overflow-hidden rounded-2xl border border-line-strong bg-[#0c0c0e] p-1 shadow-[0_12px_40px_rgb(0_0_0/.6)]">
+          {Object.entries(LOCALES).map(([k, v]) => (
+            <li key={k} role="option" aria-selected={k === value}>
+              <button type="button" onClick={() => pick(k)} dir={v.dir}
+                className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-start text-sm transition-colors hover:bg-white/10 ${k === value ? "text-fg" : "text-muted"}`}>
+                <span>{v.label}</span>{k === value && <span className="text-xs">✓</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function LangSwitch() {
   const { locale, setLocale, t } = useI18n();
-  return (
-    <label className="relative text-sm text-muted">
-      <span className="sr-only">{t.nav.language}</span>
-      <select value={locale} onChange={(e) => { setLocale(e.target.value); saveAlertLanguage(e.target.value); }}
-        className="cursor-pointer appearance-none rounded-full border border-line bg-transparent py-1.5 ps-3 pe-7 hover:text-fg">
-        {Object.entries(LOCALES).map(([k, v]) => <option key={k} value={k} className="bg-black">{v.label}</option>)}
-      </select>
-      <span className="pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 text-[10px]">▾</span>
-    </label>
-  );
+  return <LangMenu value={locale} label={t.nav.language} onChange={(v) => { setLocale(v); saveAlertLanguage(v); }} />;
 }
 
 export function Button({ variant = "primary", className = "", ...p }) {

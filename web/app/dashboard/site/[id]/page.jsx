@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { I18nProvider, LOCALES, useI18n } from "../../../../components/i18n";
-import { AppHeader, Button, Card, Dot, Input, timeAgo, useSession } from "../../../../components/ui";
+import { AppHeader, Button, Card, Dot, Input, LangMenu, timeAgo, useSession } from "../../../../components/ui";
 import { API_URL, supabase } from "../../../../lib/supabase";
 
 const MODES = ["monitor", "approve", "auto"];
@@ -295,13 +295,10 @@ function Site() {
                 ))}
               </ul>
               {alertLang && (
-                <label className="mb-3 flex items-center justify-between gap-3 border-b border-line pb-3 text-xs text-muted">
+                <div className="mb-3 flex items-center justify-between gap-3 border-b border-line pb-3 text-xs text-muted">
                   <span>{t.app.alertLanguage}{langSaved && <span className="ms-2 text-ok">✓</span>}</span>
-                  <select value={alertLang} onChange={(e) => saveAlertLang(e.target.value)}
-                    className="rounded-full border border-line bg-black px-3 py-1 text-xs text-fg">
-                    {Object.entries(LOCALES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-                  </select>
-                </label>
+                  <LangMenu small value={alertLang} label={t.app.alertLanguage} onChange={saveAlertLang} />
+                </div>
               )}
               <form onSubmit={addChannel} className="space-y-2">
                 <select value={chan.kind} onChange={(e) => setChan({ kind: e.target.value, target: "" })}

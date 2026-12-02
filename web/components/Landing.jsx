@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { I18nProvider, LOCALES, useI18n } from "./i18n";
+import { I18nProvider, useI18n } from "./i18n";
+import { LangSwitch } from "./ui";
 
 const INSTALL = "curl -sSL https://api.oncontrol.app/install.sh | sudo bash -s <TOKEN>";
 const STACK = ["Nginx", "Apache", "MySQL", "PostgreSQL", "WordPress", "Laravel", "Node.js", "Docker"];
@@ -25,25 +26,6 @@ function Logo() {
       </svg>
       <span>OnControl</span>
     </a>
-  );
-}
-
-function LangSwitch() {
-  const { locale, setLocale, t } = useI18n();
-  return (
-    <label className="relative text-sm text-muted">
-      <span className="sr-only">{t.nav.language}</span>
-      <select
-        value={locale}
-        onChange={(e) => setLocale(e.target.value)}
-        className="appearance-none bg-transparent border border-line rounded-full ps-3 pe-7 py-1.5 hover:text-fg cursor-pointer"
-      >
-        {Object.entries(LOCALES).map(([k, v]) => (
-          <option key={k} value={k} className="bg-black">{v.label}</option>
-        ))}
-      </select>
-      <span className="pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 text-[10px]">▾</span>
-    </label>
   );
 }
 
