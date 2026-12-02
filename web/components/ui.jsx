@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { LOCALES, useI18n } from "./i18n";
 import { supabase } from "../lib/supabase";
 
@@ -152,3 +152,48 @@ export function AppHeader() {
     </header>
   );
 }
+
+
+/* ---------- Confirmation dialog (replaces window.confirm) ---------- */
+const ConfirmCtx = createContext(null);
+
+export function ConfirmProvider({ children }) {
+  const { t } = useI18n();
+  const [req, setReq] = useState(null); // { message, detail, danger, confirmLabel, resolve }
+  const okRef = useRef(null);
+  const ask = useCallback((message, opts = {}) => new Promise((resolve) => setReq({ message, ...opts, resolve })), []);
+  const done = (v) => { req?.resolve(v); setReq(null); };
+  useEffect(() => {
+    if (!req) return;
+    okRef.current?.focus();
+    const esc = (e) => { if (e.key === "Escape") done(false); };
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  });
+  return (
+    <ConfirmCtx.Provider value={ask}>
+      {children}
+      {req && (
+        <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center"
+          onPointerDown={(e) => { if (e.target === e.currentTarget) done(false); }}>
+          <div role="alertdialog" aria-modal="true" aria-label={req.message}
+            className="w-full max-w-sm rounded-[22px] border border-line-strong bg-[#0c0c0e] p-6 shadow-[0_24px_80px_rgb(0_0_0/.7)]">
+            <p className="text-base font-medium leading-snug">{req.message}</p>
+            {req.detail && (
+              <p className="mt-3 rounded-xl border border-line bg-white/[.03] px-3 py-2 font-mono text-sm text-white/85" dir="ltr">{req.detail}</p>
+            )}
+            <div className="mt-6 flex gap-2">
+              <Button variant="ghost" className="flex-1" onClick={() => done(false)}>{t.app.cancel}</Button>
+              <button ref={okRef} type="button" onClick={() => done(true)}
+                className={`inline-flex flex-1 items-center justify-center rounded-full px-4 py-2 text-sm font-medium transition-colors ${req.danger ? "bg-bad text-black hover:bg-bad/90" : "bg-white text-black hover:bg-white/90"}`}>
+                {req.confirmLabel || t.app.confirm}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </ConfirmCtx.Provider>
+  );
+}
+
+export const useConfirm = () => useContext(ConfirmCtx);

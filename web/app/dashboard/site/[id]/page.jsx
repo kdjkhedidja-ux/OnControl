@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { I18nProvider, LOCALES, useI18n } from "../../../../components/i18n";
-import { AppHeader, Button, Card, Dot, Dropdown, Input, LangMenu, timeAgo, useSession } from "../../../../components/ui";
+import { AppHeader, Button, Card, ConfirmProvider, Dot, Dropdown, Input, LangMenu, timeAgo, useConfirm, useSession } from "../../../../components/ui";
 import { API_URL, supabase } from "../../../../lib/supabase";
 
 const MODES = ["monitor", "approve", "auto"];
@@ -15,6 +15,7 @@ function Site() {
   const router = useRouter();
   const { t, locale } = useI18n();
   const session = useSession();
+  const ask = useConfirm();
   const [d, setD] = useState(null);
   const [install, setInstall] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -123,7 +124,7 @@ function Site() {
             <h1 className="break-words text-2xl font-medium tracking-tight sm:text-3xl">{site.name}</h1>
             <a href={site.url} target="_blank" rel="noreferrer" className="font-mono text-sm text-faint hover:text-muted" dir="ltr">{site.url}</a>
           </div>
-          <Button variant="danger" onClick={() => confirm(t.app.confirmDelete) &&
+          <Button variant="danger" onClick={async () => (await ask(t.app.confirmDelete, { detail: site.url, danger: true, confirmLabel: t.app.delete })) &&
             supabase().from("sites").delete().eq("id", id).then(() => router.replace("/dashboard"))}>{t.app.delete}</Button>
         </div>
         {err && <p className="mb-4 rounded-xl border border-bad/30 bg-bad/10 px-4 py-2 text-sm text-bad">{err}</p>}
@@ -168,7 +169,7 @@ function Site() {
                     </div>
                     <button type="button" aria-label={t.app.deleteCheck} title={t.app.deleteCheck}
                       className="-me-1 shrink-0 rounded-full px-1.5 py-0.5 text-xs text-faint hover:text-bad"
-                      onClick={() => confirm(t.app.confirmDeleteCheck) && run(() => supabase().from("checks").delete().eq("id", c.id))}>✕</button>
+                      onClick={async () => (await ask(t.app.confirmDeleteCheck, { detail: c.name, danger: true, confirmLabel: t.app.deleteCheck })) && run(() => supabase().from("checks").delete().eq("id", c.id))}>✕</button>
                   </li>
                 ))}
               </ul>
@@ -230,7 +231,7 @@ function Site() {
                       <div className="min-w-0 flex-1">
                         <Dropdown full mono value={fix} label={t.app.runFix} onChange={setFix} options={acts.map((a) => ({ value: a, label: a }))} />
                       </div>
-                      <Button variant="ghost" disabled={!fix} onClick={() => confirm(`${t.app.runConfirm} ${fix}`) && runFix()}>{t.app.run}</Button>
+                      <Button variant="ghost" disabled={!fix} onClick={async () => (await ask(t.app.runConfirm, { detail: fix, confirmLabel: t.app.run })) && runFix()}>{t.app.run}</Button>
                     </div>
                     {fixMsg && <p className="mt-2 text-xs text-ok">{fixMsg}</p>}
                   </div>
@@ -321,5 +322,5 @@ function Site() {
 }
 
 export default function Page() {
-  return <I18nProvider><Site /></I18nProvider>;
+  return <I18nProvider><ConfirmProvider><Site /></ConfirmProvider></I18nProvider>;
 }

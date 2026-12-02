@@ -170,8 +170,10 @@
     "alsoAffected": "Également touchés (même cause)",
     "runFix": "Lancer un correctif (liste autorisée du serveur)",
     "run": "Lancer",
-    "runConfirm": "Exécuter sur votre serveur :",
+    "runConfirm": "Exécuter ce correctif sur votre serveur ?",
     "fixSent": "Envoyé — l’agent l’exécutera d’ici une minute.",
-    "alertLanguage": "Langue des alertes"
+    "alertLanguage": "Langue des alertes",
+    "cancel": "Annuler",
+    "confirm": "Confirmer"
   }
 }
