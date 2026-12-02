@@ -151,6 +151,8 @@
     "copy": "نسخ",
     "copied": "تم النسخ",
     "error": "حدث خطأ",
-    "checkName": "اسم الفحص"
+    "checkName": "اسم الفحص",
+    "deleteCheck": "حذف الفحص",
+    "confirmDeleteCheck": "حذف هذا الفحص وسجلّه؟"
   }
 }

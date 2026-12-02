@@ -115,9 +115,14 @@ function Site() {
                         <span className="block font-mono text-[11px] uppercase text-faint">{c.kind}</span>
                       </span>
                     </span>
-                    <span className="shrink-0 text-end">
-                      <span className="block font-mono text-xs text-muted" dir="ltr">{d.latest[c.id]?.detail || "—"}</span>
-                      <span className="block text-[11px] text-faint">{timeAgo(c.last_checked_at, locale) || t.app.never}</span>
+                    <span className="flex shrink-0 items-center gap-3">
+                      <span className="text-end">
+                        <span className="block font-mono text-xs text-muted" dir="ltr">{d.latest[c.id]?.detail || "—"}</span>
+                        <span className="block text-[11px] text-faint">{timeAgo(c.last_checked_at, locale) || t.app.never}</span>
+                      </span>
+                      <button type="button" aria-label={t.app.deleteCheck} title={t.app.deleteCheck}
+                        className="rounded-full px-1.5 text-xs text-faint hover:text-bad"
+                        onClick={() => confirm(t.app.confirmDeleteCheck) && run(() => supabase().from("checks").delete().eq("id", c.id))}>✕</button>
                     </span>
                   </li>
                 ))}

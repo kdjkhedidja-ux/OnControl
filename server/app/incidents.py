@@ -14,12 +14,25 @@ def now_iso():
     return datetime.now(timezone.utc).isoformat()
 
 
+LANG_NAMES = {"en": "English", "fr": "French", "ar": "Arabic"}
+
+
+async def owner_locale(site_id: str) -> str:
+    try:
+        s = await db.select("sites", {"id": f"eq.{site_id}", "select": "owner_id"})
+        p = await db.select("profiles", {"id": f"eq.{s[0]['owner_id']}", "select": "locale"}) if s else []
+        return p[0]["locale"] if p and p[0].get("locale") in LANG_NAMES else "en"
+    except (httpx.HTTPError, KeyError, IndexError):
+        return "en"
+
+
 async def diagnose(site: dict, check: dict, result: dict) -> str | None:
     if not config.ANTHROPIC_API_KEY:
         return None
+    lang = LANG_NAMES[await owner_locale(site["id"])]
     prompt = (f"Website {site['url']} — monitoring check '{check['name']}' (type {check['kind']}) failed.\n"
               f"Result: {json.dumps(result)[:2000]}\n"
-              "In 3 short sentences: likely cause and what the owner should check first. Plain text.")
+              f"In 3 short sentences: likely cause and what the owner should check first. Plain text. Write in {lang}.")
     try:
         async with httpx.AsyncClient(timeout=45) as c:
             r = await c.post("https://api.anthropic.com/v1/messages",

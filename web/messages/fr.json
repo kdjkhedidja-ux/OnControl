@@ -151,6 +151,8 @@
     "copy": "Copier",
     "copied": "Copié",
     "error": "Une erreur est survenue",
-    "checkName": "Nom du test"
+    "checkName": "Nom du test",
+    "deleteCheck": "Supprimer le test",
+    "confirmDeleteCheck": "Supprimer ce test et son historique ?"
   }
 }

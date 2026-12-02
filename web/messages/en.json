@@ -151,6 +151,8 @@
     "copy": "Copy",
     "copied": "Copied",
     "error": "Something went wrong",
-    "checkName": "Check name"
+    "checkName": "Check name",
+    "deleteCheck": "Delete check",
+    "confirmDeleteCheck": "Delete this check and its history?"
   }
 }
