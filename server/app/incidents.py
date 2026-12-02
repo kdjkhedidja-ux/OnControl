@@ -94,6 +94,11 @@ async def record(site: dict, check: dict, result: dict):
         # Only announce a recovery for something we actually announced as down
         if inc.get("last_alert_at") and not inc.get("parent_id"):
             await alerts.notify(site, check["name"], "up", result.get("detail", ""))
+        # Root cause fixed: re-check its symptoms on the next scheduler tick instead of waiting their interval
+        children = await db.select("incidents", {"parent_id": f"eq.{inc['id']}", "status": "eq.open", "select": "check_id"})
+        for ch in children:
+            if ch.get("check_id"):
+                await db.update("checks", {"id": f"eq.{ch['check_id']}"}, {"last_checked_at": None})
 
 
 async def _open(site: dict, check: dict, result: dict):

@@ -48,3 +48,11 @@ print("D ✔ blip inside grace window: silent")
 reset(); S["agents"] = []; down(health, "HTTP 503")
 assert [x[:2] for x in F.SENT] == [("down", "Health")]
 print("E ✔ no agent: immediate alert")
+
+# F) when the root cause recovers, its symptoms are re-checked right away
+reset(); S["agents"] = [{"id": "ag", "site_id": "site-1", "status": "online"}]
+down(nginx, "inactive"); down(home)
+home["last_checked_at"] = "2026-12-02T20:26:54+00:00"
+up(nginx)
+assert home["last_checked_at"] is None
+print("F ✔ root cause recovered → symptoms queued for immediate re-check")

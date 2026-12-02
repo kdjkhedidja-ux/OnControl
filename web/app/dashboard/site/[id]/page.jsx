@@ -124,7 +124,7 @@ function Site() {
                 <li key={a.id} className="flex flex-wrap items-center justify-between gap-3">
                   <span className="min-w-0">
                     <span className="block font-mono text-sm" dir="ltr">{a.action_id}</span>
-                    {a.reason && <span className="block text-xs text-muted">🤖 {a.reason}</span>}
+                    {a.reason && a.reason !== "manual" && <span className="block text-xs text-muted">🤖 {a.reason}</span>}
                   </span>
                   <span className="flex gap-2">
                     <Button onClick={() => decide(a, "approved")}>{t.app.approve}</Button>

@@ -152,17 +152,17 @@ A = {
     "en": {"approval": "🛠 {site}: fix proposed — {action}", "queued": "🤖 {site}: auto-fix running — {action}",
            "executed": "✅ {site}: fix applied — {action}", "failed": "❌ {site}: fix failed — {action}",
            "none": "🤔 {site}: no automatic fix proposed for {action}", "manual": "You can run a fix yourself from the dashboard (Server agent → Run a fix).",
-           "why": "Why", "ask": "Approve to run it on your server (expires in 1 hour).", "out": "Output",
+           "manual_reason": "Started manually from the dashboard", "why": "Why", "ask": "Approve to run it on your server (expires in 1 hour).", "out": "Output",
            "yes": "✅ Approve", "no": "❌ Reject"},
     "fr": {"approval": "🛠 {site} : correctif proposé — {action}", "queued": "🤖 {site} : correctif auto en cours — {action}",
            "executed": "✅ {site} : correctif appliqué — {action}", "failed": "❌ {site} : échec du correctif — {action}",
            "none": "🤔 {site} : aucun correctif automatique proposé pour {action}", "manual": "Vous pouvez lancer un correctif depuis le tableau de bord (Agent serveur → Lancer un correctif).",
-           "why": "Pourquoi", "ask": "Validez pour l’exécuter sur votre serveur (expire dans 1 heure).", "out": "Sortie",
+           "manual_reason": "Lancé manuellement depuis le tableau de bord", "why": "Pourquoi", "ask": "Validez pour l’exécuter sur votre serveur (expire dans 1 heure).", "out": "Sortie",
            "yes": "✅ Valider", "no": "❌ Refuser"},
     "ar": {"approval": "🛠 {site}: إصلاح مقترح — {action}", "queued": "🤖 {site}: إصلاح تلقائي قيد التنفيذ — {action}",
            "executed": "✅ {site}: تم الإصلاح — {action}", "failed": "❌ {site}: فشل الإصلاح — {action}",
            "none": "🤔 {site}: لم يُقترح إصلاح تلقائي لـ {action}", "manual": "يمكنك تشغيل إصلاح بنفسك من لوحة التحكم (وكيل الخادم ← شغّل إصلاحاً).",
-           "why": "السبب", "ask": "وافق لتنفيذه على خادمك (ينتهي خلال ساعة).", "out": "المخرجات",
+           "manual_reason": "شُغّل يدوياً من لوحة التحكم", "why": "السبب", "ask": "وافق لتنفيذه على خادمك (ينتهي خلال ساعة).", "out": "المخرجات",
            "yes": "✅ موافقة", "no": "❌ رفض"},
 }
 
@@ -176,7 +176,9 @@ async def notify_action(site: dict, action: dict, kind: str):
         a = A.get(loc, A["en"])
         subject = a[kind].format(site=site["name"], action=action["action_id"])
         lines = []
-        if action.get("reason"):
+        if action.get("reason") == "manual":
+            lines.append(a["manual_reason"])
+        elif action.get("reason"):
             lines.append(f"{a['why']}: {action['reason']}")
         if kind == "approval":
             lines.append(a["ask"])
