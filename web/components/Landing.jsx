@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { I18nProvider, LOCALES, useI18n } from "./i18n";
 
-const INSTALL = "curl -sSL https://oncontrol.app/install | sudo bash -s <TOKEN>";
+const INSTALL = "curl -sSL https://api.oncontrol.app/install.sh | sudo bash -s <TOKEN>";
 const STACK = ["Nginx", "Apache", "MySQL", "PostgreSQL", "WordPress", "Laravel", "Node.js", "Docker"];
 
 // Liquid-metal pillars: left / width / top, in viewport units
