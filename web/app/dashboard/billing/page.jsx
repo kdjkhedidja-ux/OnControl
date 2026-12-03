@@ -48,10 +48,17 @@ function Billing() {
     try {
       const r = await fetch(`${API_URL}${path}`, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
         body: JSON.stringify(body || {}) });
-      const j = await r.json();
-      if (!r.ok || !j.url) throw new Error(j.detail);
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.url) {
+        const d = j.detail;
+        const reason = typeof d === "object" && d ? [d.reason, d.code && `code: ${d.code}`].filter(Boolean).join(" — ") : d;
+        throw Object.assign(new Error(typeof d === "string" ? d : "error"), { diag: `HTTP ${r.status}${reason ? ` · ${reason}` : ""}` });
+      }
       window.location.href = j.url;
-    } catch (e) { setMsg({ ok: false, text: e.message === "billing not configured" ? b.notReady : b.error }); setBusy(null); }
+    } catch (e) {
+      setMsg({ ok: false, text: e.message === "billing not configured" ? b.notReady : b.error, diag: e.diag || `${b.network}: ${e.message}` });
+      setBusy(null);
+    }
   };
 
   if (!session || !d) return <AppHeader />;
@@ -73,7 +80,13 @@ function Billing() {
       <main className="mx-auto max-w-[1180px] px-4 py-8 sm:px-5 sm:py-10">
         <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg"><IconArrowLeft size={16} stroke={1.7} className="rtl:rotate-180" aria-hidden="true" />{t.app.sites}</Link>
         <h1 className="mb-6 mt-4 text-3xl font-medium tracking-tight">{b.title}</h1>
-        {msg && <p className={`mb-4 rounded-xl border px-4 py-2 text-sm ${msg.ok ? "border-ok/30 bg-ok/10 text-ok" : "border-bad/30 bg-bad/10 text-bad"}`}>{msg.text}</p>}
+        {msg && (
+          <div className={`mb-4 rounded-xl border px-4 py-2 text-sm ${msg.ok ? "border-ok/30 bg-ok/10 text-ok" : "border-bad/30 bg-bad/10 text-bad"}`}>
+            <p>{msg.text}</p>
+            {msg.diag && <details className="mt-1.5 text-xs text-muted"><summary className="cursor-pointer select-none">{b.details}</summary>
+              <p className="mt-1 break-words font-mono text-[11px]" dir="ltr">{msg.diag}</p></details>}
+          </div>
+        )}
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
           <Card title={b.current}>
             <div className="flex flex-wrap items-center justify-between gap-3">

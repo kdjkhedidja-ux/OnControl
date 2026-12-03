@@ -277,7 +277,9 @@
       "http": "Tests de page / API / SSL",
       "browser": "Tests navigateur",
       "journeys": "Parcours utilisateur",
-      "legal": "Abonnement mensuel facturé par Stripe, prix hors TVA. Résiliable à tout moment dans « Gérer l’abonnement » : votre offre reste active jusqu’à la fin du mois payé. Remboursement du mois payé dans le délai légal (14 jours pour les consommateurs de l’UE). En passant à une offre inférieure, rien n’est supprimé : les tests au-delà des nouvelles limites sont mis en pause."
+      "legal": "Abonnement mensuel facturé par Stripe, prix hors TVA. Résiliable à tout moment dans « Gérer l’abonnement » : votre offre reste active jusqu’à la fin du mois payé. Remboursement du mois payé dans le délai légal (14 jours pour les consommateurs de l’UE). En passant à une offre inférieure, rien n’est supprimé : les tests au-delà des nouvelles limites sont mis en pause.",
+      "details": "Détails techniques",
+      "network": "Erreur réseau"
     },
     "limits": {
       "sites": "Votre offre permet {n} site(s).",

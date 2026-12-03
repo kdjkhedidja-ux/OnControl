@@ -45,8 +45,10 @@ def _flat(data: dict, prefix: str = "") -> list[tuple[str, str]]:
 
 
 class StripeError(HTTPException):
-    def __init__(self, code: str | None, param: str | None):
-        super().__init__(502, "payment provider error")
+    """Carries Stripe's own explanation to the owner's screen (no secrets: Stripe never echoes keys in errors)."""
+    def __init__(self, code: str | None, param: str | None, message: str | None = None):
+        super().__init__(502, {"error": "payment provider error", "code": code, "param": param,
+                               "reason": (message or "")[:300]})
         self.code, self.param = code, param
 
 
@@ -68,8 +70,9 @@ async def stripe(method: str, path: str, data: dict | None = None) -> dict:
         raise HTTPException(502, "payment provider error")
     if r.status_code >= 300:
         err = body.get("error", {})
-        log.warning("stripe %s %s -> %s %s %s", method, path, r.status_code, err.get("code"), err.get("param"))
-        raise StripeError(err.get("code"), err.get("param"))
+        log.warning("stripe %s %s -> %s %s %s: %s", method, path, r.status_code, err.get("code"), err.get("param"),
+                    (err.get("message") or "")[:200])
+        raise StripeError(err.get("code"), err.get("param"), err.get("message"))
     return body
 
 
