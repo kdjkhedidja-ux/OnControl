@@ -30,6 +30,13 @@ router = APIRouter()
 MAX_STEPS = 20
 ACTIONS = {"goto", "click", "fill", "press", "expect_text", "expect_url", "wait"}
 KEYS = {"Enter", "Tab", "Escape", "ArrowDown", "ArrowUp", "Space"}
+# A journey replays every 15 minutes: it must never press a button that spends money or places an order.
+PAYMENT = re.compile(
+    r"\b(pay(\s+now)?|place\s+(my\s+)?order|complete\s+(the\s+)?(purchase|order|payment)|confirm\s+(and\s+pay|payment|purchase|order)|"
+    r"buy\s+now|submit\s+(order|payment)|checkout\s+now|payer|commander|valider\s+(la\s+)?commande|confirmer\s+(la\s+)?commande|"
+    r"proc[ée]der\s+au\s+paiement)\b|ادفع|إتمام\s*الشراء|إتمام\s*الطلب|تأكيد\s*الطلب|اشتر\s*الآن",
+    re.I)
+PAYMENT_MSG = "OnControl never clicks a final payment or order button; end the journey on the checkout page with an expect_text"
 
 
 FIELD = {"goto": "url", "click": "target", "fill": "target", "press": "key", "expect_text": "text",
@@ -71,6 +78,8 @@ def validate_steps(steps) -> list[dict]:
             t = str(s.get("target", "")).strip()
             if not t:
                 raise ValueError(f"{a} needs a target")
+            if a == "click" and PAYMENT.search(t):
+                raise ValueError(f"{PAYMENT_MSG} (step '{t[:40]}')")
             step = {"action": a, "target": t[:200]}
             if a == "fill":
                 step["value"] = str(s.get("value", ""))[:500]

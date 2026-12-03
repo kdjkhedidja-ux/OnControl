@@ -61,6 +61,8 @@ RULES = (
     "T must be the exact visible name of a button/link from the list, or a field's label, placeholder or aria-label, "
     "or a CSS selector like input[type=password]. Use only names that appear on the current page. "
     "Use credentials only if the owner wrote them in the journey. "
+    "Never click a button that pays, places or confirms an order (Pay, Place order, Buy now…): the test replays every "
+    "15 minutes, so stop on the checkout page and prove it loaded with expect_text. "
     "When the goal is reached, first add an expect_text or expect_url step that proves it, then reply done. "
     "Expectations must stay true tomorrow: never expect dates, times, counters, prices that change, or the user's own "
     "data; prefer stable headings, labels or URL parts. "

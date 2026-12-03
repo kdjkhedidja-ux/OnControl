@@ -353,6 +353,36 @@ async def run_check(browser, cfg: dict) -> dict:
             "latency_ms": load_ms, "data": data, "_shot": shot}
 
 
+VAULT = re.compile(r"^vault:[0-9a-f-]{36}$")
+
+
+async def _reveal(check_id: str, steps: list) -> list:
+    """Journey values live in Supabase Vault; fetch this check's own values just for this run."""
+    if not any(isinstance(s, dict) and VAULT.match(str(s.get("value", ""))) for s in steps):
+        return steps
+    try:
+        revealed = await db.rpc("journey_steps_revealed", {"p_check": check_id})
+        return revealed if isinstance(revealed, list) and len(revealed) == len(steps) else steps
+    except Exception:
+        log.warning("could not reveal journey values for %s", check_id)
+        return steps
+
+
+def _reveal_patches(cfg: dict, sealed: list):
+    """Pending repairs of a fill step carry the vault reference: use the revealed value instead."""
+    plain = {s.get("value"): r.get("value") for s, r in zip(sealed, cfg["steps"]) if isinstance(s, dict) and VAULT.match(str(s.get("value", "")))}
+    for i, st in (cfg.get("_patches") or {}).items():
+        if st.get("action") == "fill" and st.get("value") in plain:
+            cfg["_patches"][i] = {**st, "value": plain[st["value"]]}
+
+
+def _reseal(heal: dict, sealed: list | None) -> dict:
+    if not sealed or heal["old"].get("action") != "fill" or heal["index"] >= len(sealed):
+        return heal
+    ref = sealed[heal["index"]].get("value")
+    return {**heal, "old": {**heal["old"], "value": ref}, "new": {**heal["new"], "value": ref}}
+
+
 async def _attach_repairs(c: dict, cfg: dict):
     """Pending repairs patch the journey; rejected ones are never proposed again; AI is not retried for 6 h."""
     from . import healer
@@ -393,11 +423,16 @@ async def loop():
                 for c in [r for r in rows if _due(r, now)]:
                     try:
                         cfg = dict(c["config"])
+                        sealed = None
                         if cfg.get("steps"):
+                            sealed = cfg["steps"]
+                            cfg["steps"] = await _reveal(c["id"], sealed)
                             await _attach_repairs(c, cfg)
+                            _reveal_patches(cfg, sealed)
                         result = await run_check(browser, cfg)
                         heal = (result.get("data") or {}).get("heal")
                         if heal:
+                            heal = _reseal(heal, sealed)   # proposals never store a typed value in clear
                             await db.insert("journey_repairs", {"check_id": c["id"], "site_id": c["site_id"], "step_index": heal["index"],
                                                                 "old_step": heal["old"], "new_step": heal["new"], "reason": heal["reason"]},
                                             returning=False)

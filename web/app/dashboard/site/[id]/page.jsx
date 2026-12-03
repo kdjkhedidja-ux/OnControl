@@ -134,7 +134,7 @@ function StepText({ st, t }) {
   switch (st.action) {
     case "goto": return <>{j.open} {code(st.url)}</>;
     case "click": return <>{j.click} {code(st.target)}</>;
-    case "fill": return <>{j.fill} {code(st.target)}: {code(st.value)}</>;
+    case "fill": return <>{j.fill} {code(st.target)}: {code(/^vault:/.test(st.value || "") ? "••••••••" : st.value)}</>;
     case "press": return <>{j.press} {code(st.key)}</>;
     case "expect_text": return <>{j.see} {code(st.text)}</>;
     case "expect_url": return <>{j.url} {code(st.contains)}</>;

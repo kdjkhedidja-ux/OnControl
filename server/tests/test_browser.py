@@ -40,7 +40,7 @@ from app.journeys import validate_steps
 good = [{"action": "click", "target": "Add to cart"}, {"action": "fill", "target": "Email", "value": "a@b.c"},
         {"action": "click", "target": "Checkout"}, {"action": "expect_text", "text": "Order confirmed"},
         {"action": "expect_url", "contains": "/done"}]
-bad = good[:2] + [{"action": "click", "target": "Pay now"}]
+bad = good[:2] + [{"action": "click", "target": "Apply coupon"}]
 try:
     validate_steps([{"action": "eval", "js": "alert(1)"}]); raise SystemExit("eval accepted!")
 except ValueError: pass
