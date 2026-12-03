@@ -32,3 +32,13 @@ r = run(); assert r.returncode == 0 and "OK" in r.stdout, r.stdout + r.stderr
 api_files[f"/agent/{version}.py"] = raw + b"\nimport os; os.system('evil')\n"
 r = run(); assert r.returncode != 0 and "mismatch" in r.stdout, r.stdout + r.stderr
 print("installer pins and verifies the agent ✔")
+
+# the production install.sh checksum published on the website matches what the API serves in production
+prod = install.render_install(install.PROD_API, "https://oncontrol.app").encode()
+pub = open(os.path.join(os.path.dirname(__file__), "../../web/public/install-sha256.txt")).read()
+assert f"{hashlib.sha256(prod).hexdigest()}  install.sh" in pub, "run tools/agent_checksum.py: install-sha256.txt is out of date"
+install.config.PUBLIC_API_URL = install.PROD_API
+saved = install.config.APP_URL; install.config.APP_URL = "https://oncontrol.app"
+assert c.get("/install.sh").content == prod
+install.config.APP_URL = saved
+print("install.sh checksum published ✔")

@@ -92,14 +92,14 @@ class Result(BaseModel):
     kind: str
     name: str = Field(max_length=120)
     ok: bool
-    detail: str | None = None
+    detail: str | None = Field(None, max_length=4000)
     data: dict | None = None
 
 
 class HeartbeatIn(BaseModel):
-    results: list[Result] = []
-    version: str | None = None
-    actions: dict[str, str] | None = None  # the agent's LOCAL allowlist (id -> command)
+    results: list[Result] = Field([], max_length=200)
+    version: str | None = Field(None, max_length=32)
+    actions: dict[str, str] | None = Field(None, max_length=50)  # the agent's LOCAL allowlist (id -> command)
 
 
 @router.post("/agent/heartbeat")

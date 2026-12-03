@@ -28,11 +28,20 @@ def agent_release() -> tuple[str, str, bytes]:
     return version, hashlib.sha256(raw).hexdigest(), raw
 
 
+PROD_API = "https://api.oncontrol.app"
+
+
+def render_install(api: str, site: str) -> str:
+    """install.sh exactly as served. The production copy's SHA-256 is published on the website
+    (install-sha256.txt) so anyone can download, check, then run it instead of piping to bash."""
+    version, sha, _ = agent_release()
+    return ((DIST / "install.sh").read_text().replace("__API__", api)
+            .replace("__VERSION__", version).replace("__SHA256__", sha).replace("__SITE__", site))
+
+
 @router.get("/install.sh", response_class=PlainTextResponse)
 async def install_sh(request: Request):
-    version, sha, _ = agent_release()
-    return ((DIST / "install.sh").read_text().replace("__API__", _base(request))
-            .replace("__VERSION__", version).replace("__SHA256__", sha).replace("__SITE__", config.APP_URL))
+    return render_install(_base(request), config.APP_URL)
 
 
 @router.get("/agent/{version}.py", response_class=PlainTextResponse)

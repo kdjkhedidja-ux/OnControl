@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import account, agents, billing, config, install, journeys, scheduler, status, telegram
+from . import account, agents, billing, config, install, journeys, limits, scheduler, status, telegram
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 # httpx logs full request URLs at INFO — the Telegram bot token is part of the URL, so never log them.
@@ -25,7 +25,13 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="OnControl API", version="0.1.0", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+# Size and rate limits run inside CORS, so a 413/429 still reaches the dashboard as a readable error.
+app.add_middleware(limits.Limits)
+# Only the OnControl web app may call the API from a browser. Agents, Stripe and Telegram are not browsers.
+ALLOWED_ORIGINS = sorted({config.APP_URL, "https://oncontrol.app", "https://www.oncontrol.app", "http://localhost:3000"})
+app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS,
+                   allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+                   allow_headers=["authorization", "content-type"])
 app.include_router(agents.router)
 app.include_router(install.router)
 app.include_router(telegram.router)
