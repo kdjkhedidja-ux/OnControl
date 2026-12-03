@@ -26,7 +26,7 @@ function Inner() {
         <h1 className="text-4xl font-medium tracking-tight md:text-5xl">{c.title}</h1>
         <p className="mt-4 max-w-[680px] leading-relaxed text-muted">{c.lead}</p>
         <div className="mt-8"><IntervalSwitch value={period} onChange={setPeriod} locale={locale} /></div>
-        <div className="mt-8">
+        <div className="reveal mt-8">
           <PlanCards limits={limits} locale={locale} interval={period} action={(plan) => (
             <Link href={plan === "free" ? "/login#signup" : `/dashboard/billing?plan=${plan}&interval=${period}`}
               className={`block rounded-full px-4 py-2.5 text-center text-sm font-medium transition-colors ${plan === "pro" ? "bg-white text-black hover:bg-white/90" : "border border-line-strong hover:bg-white hover:text-black"}`}>

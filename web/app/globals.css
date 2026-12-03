@@ -131,6 +131,7 @@ body { background: var(--color-ink); color: var(--color-fg); font-family: var(--
   filter: drop-shadow(0 0 3px rgb(255 255 255 / .5)); opacity: 0;
   animation: edge-slide 4.8s ease-in-out infinite; animation-delay: var(--d, 0s); }
 @keyframes edge-slide {
-  0% { top: -45%; opacity: 0 } 10% { opacity: .9 } 45% { top: 100%; opacity: .9 } 50%, 100% { top: 100%; opacity: 0 }
+  0% { top: -45%; opacity: 0 } 10% { opacity: var(--edge-o, .9) } 45% { top: 100%; opacity: var(--edge-o, .9) } 50%, 100% { top: 100%; opacity: 0 }
 }
+.edge-soft .edge::after { --edge-o: .32; animation-duration: 6.5s; filter: none; }
 @media (prefers-reduced-motion: reduce) { .edge::after { animation: none; } }
