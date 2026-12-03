@@ -3,6 +3,11 @@
 
 Connects OUT to the OnControl API (no inbound ports), reports local health every minute,
 and executes ONLY remediation actions listed in the local allowlist /etc/oncontrol/actions.json.
+
+Privileges: the agent runs as the unprivileged user "oncontrol". The only thing it may run as root is
+/usr/local/lib/oncontrol/run-action <id> (one sudoers rule), a small root-owned program that looks the id
+up in the root-owned allowlist and runs that exact command. A compromised agent can therefore do nothing
+beyond what the owner already listed, and cannot change the list.
 """
 import json
 import os
@@ -13,11 +18,29 @@ import sys
 import time
 import urllib.request
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 CONF_DIR = "/etc/oncontrol"
 STATE = f"{CONF_DIR}/agent.json"
 ACTIONS = f"{CONF_DIR}/actions.json"
-DONE = f"{CONF_DIR}/done.json"   # ids of commands already run: a command never runs twice
+STATE_DIR = "/var/lib/oncontrol"   # writable by the agent user
+DONE = f"{STATE_DIR}/done.json"     # ids of commands already run: a command never runs twice
+RUNNER = "/usr/local/lib/oncontrol/run-action"
+RUNNER_SRC = r'''#!/usr/bin/env python3
+"""OnControl action runner (root). Runs ONE action id from the root-owned allowlist; nothing else."""
+import json, os, re, stat, subprocess, sys
+ALLOW = "/etc/oncontrol/actions.json"
+if len(sys.argv) != 2 or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", sys.argv[1]):
+    sys.exit("usage: run-action <action_id>")
+st = os.stat(ALLOW)
+if st.st_uid != 0 or st.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+    sys.exit("refusing: the allowlist must be owned by root and not writable by others")
+with open(ALLOW) as f:
+    actions = json.load(f)
+cmd = actions.get(sys.argv[1])
+if not isinstance(cmd, str):
+    sys.exit("not in local allowlist")
+sys.exit(subprocess.run(cmd, shell=True, timeout=115).returncode)
+'''
 KNOWN_SERVICES = ["nginx", "apache2", "httpd", "mysql", "mariadb", "postgresql", "redis-server", "redis",
                   "docker", "php-fpm", "php7.4-fpm", "php8.0-fpm", "php8.1-fpm", "php8.2-fpm", "php8.3-fpm",
                   "php8.4-fpm", "mongod", "memcached", "supervisor", "pm2-root"]
@@ -46,6 +69,16 @@ def post(api, path, body, auth=None):
 def sh(cmd, timeout=20):
     try:
         p = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
+        return p.returncode, (p.stdout + p.stderr).strip()
+    except subprocess.TimeoutExpired:
+        return 124, "timeout"
+
+
+def run_action(action, cmd):
+    if os.geteuid() == 0:  # legacy root install
+        return sh(cmd, timeout=120)
+    try:
+        p = subprocess.run(["sudo", "-n", RUNNER, action], capture_output=True, text=True, timeout=120)
         return p.returncode, (p.stdout + p.stderr).strip()
     except subprocess.TimeoutExpired:
         return 124, "timeout"
@@ -87,8 +120,16 @@ def collect():
     return res
 
 
+def install_runner():
+    os.makedirs(os.path.dirname(RUNNER), mode=0o755, exist_ok=True)
+    with open(RUNNER, "w") as f:
+        f.write(RUNNER_SRC)
+    os.chown(RUNNER, 0, 0)
+    os.chmod(RUNNER, 0o755)
+
+
 def enroll(api, token):
-    os.makedirs(CONF_DIR, mode=0o700, exist_ok=True)
+    os.makedirs(CONF_DIR, mode=0o755, exist_ok=True)
     out = post(api, "/agent/enroll", {"token": token, "hostname": socket.gethostname(), "version": VERSION})
     with open(STATE, "w") as f:
         json.dump({"api": api, "agent_id": out["agent_id"], "key": out["key"]}, f)
@@ -96,7 +137,7 @@ def enroll(api, token):
     if not os.path.exists(ACTIONS):
         with open(ACTIONS, "w") as f:
             json.dump(DEFAULT_ACTIONS, f, indent=2)
-        os.chmod(ACTIONS, 0o600)
+    os.chmod(ACTIONS, 0o644)   # readable by the agent, writable only by root
     print(f"Enrolled as agent {out['agent_id']}")
 
 
@@ -109,6 +150,7 @@ def _load_done():
 
 
 def _mark_done(done, cid):
+    os.makedirs(STATE_DIR, exist_ok=True)
     done.append(cid)
     del done[:-500]
     tmp = DONE + ".tmp"
@@ -151,7 +193,7 @@ def run():
                     post(st["api"], "/agent/action-result",
                          {"id": cmd["id"], "success": False, "output": "approval expired"}, auth)
                     continue
-                code, out = sh(allowed[action], timeout=120)
+                code, out = run_action(action, allowed[action])
                 post(st["api"], "/agent/action-result", {"id": cmd["id"], "success": code == 0, "output": out[-1500:]}, auth)
         except Exception as e:  # keep running through network blips
             print(f"heartbeat failed: {e}", file=sys.stderr)
@@ -161,6 +203,8 @@ def run():
 if __name__ == "__main__":
     if len(sys.argv) >= 4 and sys.argv[1] == "enroll":
         enroll(sys.argv[2].rstrip("/"), sys.argv[3])
+    elif len(sys.argv) >= 2 and sys.argv[1] == "install-runner":
+        install_runner()
     elif len(sys.argv) >= 2 and sys.argv[1] == "once":
         print(json.dumps(collect(), indent=2))
     else:

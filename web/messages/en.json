@@ -141,7 +141,7 @@
     "server": "Server agent",
     "noAgent": "No server connected. Connect one to monitor services, tools and resources, and to enable repairs.",
     "connect": "Connect a server",
-    "tokenNote": "Run this on your server as root. The token works once and expires in 1 hour.",
+    "tokenNote": "Run this on your server with sudo. The installer verifies the agent's checksum, then runs it as an unprivileged 'oncontrol' user that can only trigger the actions in /etc/oncontrol/actions.json. The token works once and expires in 1 hour.",
     "alerts": "Alerts",
     "addChannel": "Add",
     "emailAddr": "Email address",

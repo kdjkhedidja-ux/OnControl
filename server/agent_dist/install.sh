@@ -25,7 +25,26 @@ install -d -m 755 /opt/oncontrol
 install -m 755 "$TMP" /opt/oncontrol/oncontrol_agent.py
 
 echo "→ Connecting to OnControl"
+systemctl stop oncontrol-agent 2>/dev/null || true
 python3 /opt/oncontrol/oncontrol_agent.py enroll "$API" "$TOKEN"
+
+RUN_AS=root
+if command -v sudo >/dev/null && command -v visudo >/dev/null; then
+  echo "→ Creating the unprivileged 'oncontrol' user"
+  id oncontrol >/dev/null 2>&1 || useradd --system --no-create-home --home-dir /var/lib/oncontrol --shell /usr/sbin/nologin oncontrol
+  getent group systemd-journal >/dev/null && usermod -aG systemd-journal oncontrol   # read service logs, nothing more
+  install -d -o oncontrol -g oncontrol -m 750 /var/lib/oncontrol
+  chown root:root /etc/oncontrol /etc/oncontrol/actions.json && chmod 755 /etc/oncontrol && chmod 644 /etc/oncontrol/actions.json
+  chown oncontrol:oncontrol /etc/oncontrol/agent.json && chmod 600 /etc/oncontrol/agent.json
+  python3 /opt/oncontrol/oncontrol_agent.py install-runner
+  printf 'oncontrol ALL=(root) NOPASSWD: /usr/local/lib/oncontrol/run-action *\nDefaults:oncontrol !requiretty\n' > /etc/sudoers.d/oncontrol.tmp
+  visudo -cf /etc/sudoers.d/oncontrol.tmp >/dev/null && install -m 440 /etc/sudoers.d/oncontrol.tmp /etc/sudoers.d/oncontrol
+  rm -f /etc/sudoers.d/oncontrol.tmp
+  chown root:root /opt/oncontrol /opt/oncontrol/oncontrol_agent.py
+  RUN_AS=oncontrol
+else
+  echo "  ! sudo is not installed: the agent will run as root (install sudo and re-run this installer to drop privileges)"
+fi
 
 cat >/etc/systemd/system/oncontrol-agent.service <<'UNIT'
 [Unit]
@@ -35,14 +54,17 @@ Wants=network-online.target
 
 [Service]
 ExecStart=/usr/bin/python3 /opt/oncontrol/oncontrol_agent.py
+User=__RUN_AS__
 Restart=always
 RestartSec=15
+PrivateTmp=yes
 
 [Install]
 WantedBy=multi-user.target
 UNIT
 
+sed -i "s/__RUN_AS__/$RUN_AS/" /etc/systemd/system/oncontrol-agent.service
 systemctl daemon-reload
 systemctl enable --now oncontrol-agent
-echo "✓ OnControl agent is running. Allowed repair actions: /etc/oncontrol/actions.json"
-echo "  Uninstall: systemctl disable --now oncontrol-agent && rm -rf /opt/oncontrol /etc/oncontrol /etc/systemd/system/oncontrol-agent.service"
+echo "✓ OnControl agent is running as '$RUN_AS'. Allowed repair actions (edit as root): /etc/oncontrol/actions.json"
+echo "  Uninstall: systemctl disable --now oncontrol-agent && rm -rf /opt/oncontrol /etc/oncontrol /var/lib/oncontrol /usr/local/lib/oncontrol /etc/sudoers.d/oncontrol /etc/systemd/system/oncontrol-agent.service && userdel oncontrol"

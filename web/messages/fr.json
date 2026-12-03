@@ -141,7 +141,7 @@
     "server": "Agent serveur",
     "noAgent": "Aucun serveur connecté. Connectez-en un pour surveiller services, outils et ressources, et activer les réparations.",
     "connect": "Connecter un serveur",
-    "tokenNote": "Exécutez ceci sur votre serveur en root. Le jeton est à usage unique et expire dans 1 heure.",
+    "tokenNote": "Lancez cette commande sur votre serveur avec sudo. L'installateur vérifie l'empreinte de l'agent, puis le fait tourner sous un utilisateur non privilégié « oncontrol » qui ne peut déclencher que les actions de /etc/oncontrol/actions.json. Le jeton ne sert qu'une fois et expire en 1 heure.",
     "alerts": "Alertes",
     "addChannel": "Ajouter",
     "emailAddr": "Adresse e-mail",
