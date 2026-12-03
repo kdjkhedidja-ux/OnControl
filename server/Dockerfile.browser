@@ -4,4 +4,6 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt playwright==1.63.0
 COPY app ./app
 ENV PYTHONUNBUFFERED=1
+# Never run the browser as root: Chromium's sandbox only works for an unprivileged user (pwuser ships with the image).
+USER pwuser
 CMD ["python", "-m", "app.browser_worker"]

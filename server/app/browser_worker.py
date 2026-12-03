@@ -417,12 +417,36 @@ def _due(c: dict, now: datetime) -> bool:
     return not last or datetime.fromisoformat(last) + timedelta(seconds=c["interval_seconds"]) <= now
 
 
+SANDBOX = {"on": False}
+
+
+async def launch_browser(pw):
+    """Chromium with its own sandbox (renderer processes isolated from the worker), behind the egress filter.
+    If the platform does not allow the sandbox, keep the checks running without it and say so loudly,
+    unless REQUIRE_SANDBOX=1, in which case refuse to start."""
+    from .egress import launch_filtered
+    exe = os.environ.get("CHROMIUM_PATH") or None
+    try:
+        browser, _ = await launch_filtered(pw, executable_path=exe, chromium_sandbox=True, args=["--disable-dev-shm-usage"])
+        page = await browser.new_page()          # the sandbox fails at the first renderer, not at launch
+        await page.goto("about:blank")
+        await page.close()
+        SANDBOX["on"] = True
+        log.info("chromium sandbox: ON (running as uid %s)", os.getuid())
+        return browser
+    except Exception as e:
+        if os.environ.get("REQUIRE_SANDBOX") == "1":
+            raise
+        log.error("chromium sandbox: UNAVAILABLE on this host (%s) — running without it; "
+                  "set REQUIRE_SANDBOX=1 to refuse instead", str(e).splitlines()[0][:160])
+    browser, _ = await launch_filtered(pw, executable_path=exe, args=["--no-sandbox", "--disable-dev-shm-usage"])
+    return browser
+
+
 async def loop():
     from playwright.async_api import async_playwright
     async with async_playwright() as pw:
-        from .egress import launch_filtered
-        browser, _proxy = await launch_filtered(pw, executable_path=os.environ.get("CHROMIUM_PATH") or None,
-                                                args=["--no-sandbox", "--disable-dev-shm-usage"])
+        browser = await launch_browser(pw)
         log.info("browser worker started")
         from .explorer import drafts_loop
         asyncio.create_task(drafts_loop(browser))
