@@ -2,7 +2,7 @@
 import hashlib
 import hmac
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
@@ -11,6 +11,7 @@ from . import config, db, incidents
 from . import redact
 
 router = APIRouter()
+APPROVAL_TTL_MIN = 15   # an approval not picked up by the agent within this time is void
 AGENT_KINDS = {"service", "tool", "resource"}
 
 
@@ -130,10 +131,15 @@ async def heartbeat(body: HeartbeatIn, authorization: str | None = Header(None))
             await incidents.record(site, check, res)
 
     # Approved remediation actions -> hand to agent (it only runs ones in its local allowlist)
-    approved = await db.select("remediation_actions", {"site_id": f"eq.{site['id']}", "status": "eq.approved",
-                                                       "select": "id,action_id"})
-    # decision endpoint for the dashboard lives in remediation_router below
-    return {"ok": True, "commands": approved}
+    # Each approved action is handed over exactly once: the update only succeeds for rows still 'approved',
+    # so two heartbeats can never both receive it. Approvals older than APPROVAL_TTL are not delivered.
+    fresh = (datetime.now(timezone.utc) - timedelta(minutes=APPROVAL_TTL_MIN)).isoformat()
+    sent = await db.update("remediation_actions", {"site_id": f"eq.{site['id']}", "status": "eq.approved", "decided_at": f"gt.{fresh}"},
+                           {"status": "sent", "sent_at": now_iso()})
+    commands = [{"id": a["id"], "action_id": a["action_id"],
+                 "expires_at": (datetime.fromisoformat(a.get("decided_at") or now_iso()) + timedelta(minutes=APPROVAL_TTL_MIN)).isoformat()}
+                for a in sent]
+    return {"ok": True, "commands": commands}
 
 
 class ActionResultIn(BaseModel):
@@ -146,7 +152,7 @@ class ActionResultIn(BaseModel):
 async def action_result(body: ActionResultIn, authorization: str | None = Header(None)):
     agent = await require_agent(authorization)
     rows = await db.update("remediation_actions",
-                           {"id": f"eq.{body.id}", "site_id": f"eq.{agent['site_id']}", "status": "eq.approved"},
+                           {"id": f"eq.{body.id}", "site_id": f"eq.{agent['site_id']}", "status": "in.(sent,approved)"},
                            {"status": "executed" if body.success else "failed",
                             "executed_at": now_iso(), "output": (body.output or "")[:2000]})
     if not rows:

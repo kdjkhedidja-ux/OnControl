@@ -108,6 +108,15 @@ async def decide(action_id: str, approve: bool, via: str, user_id: str | None = 
 
 
 async def expire_stale(max_age_minutes: int = 60):
-    cutoff = (datetime.now(timezone.utc) - timedelta(minutes=max_age_minutes)).isoformat()
+    now = datetime.now(timezone.utc)
+    cutoff = (now - timedelta(minutes=max_age_minutes)).isoformat()
     await db.update("remediation_actions", {"status": "eq.pending_approval", "requested_at": f"lt.{cutoff}"},
                     {"status": "expired"})
+    from .agents import APPROVAL_TTL_MIN
+    # approved but never collected by an agent (offline): the approval lapses instead of firing hours later
+    await db.update("remediation_actions", {"status": "eq.approved",
+                                            "decided_at": f"lt.{(now - timedelta(minutes=APPROVAL_TTL_MIN)).isoformat()}"},
+                    {"status": "expired"})
+    # handed to the agent but no result came back
+    await db.update("remediation_actions", {"status": "eq.sent", "sent_at": f"lt.{(now - timedelta(minutes=10)).isoformat()}"},
+                    {"status": "failed", "output": "no result from the agent within 10 minutes"})

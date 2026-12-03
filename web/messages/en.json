@@ -183,7 +183,8 @@
       "executed": "applied",
       "failed": "failed",
       "rejected": "rejected",
-      "expired": "expired"
+      "expired": "expired",
+      "sent": "sent to server"
     },
     "alsoAffected": "Also affected (same cause)",
     "runFix": "Run a fix (from this server's allowlist)",

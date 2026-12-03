@@ -183,7 +183,8 @@
       "executed": "appliqué",
       "failed": "échoué",
       "rejected": "refusé",
-      "expired": "expiré"
+      "expired": "expiré",
+      "sent": "envoyé au serveur"
     },
     "alsoAffected": "Également touchés (même cause)",
     "runFix": "Lancer un correctif (liste autorisée du serveur)",
