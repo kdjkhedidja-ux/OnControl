@@ -35,8 +35,8 @@ try {
 
 
 def _blocked_ip(ip: str) -> bool:
-    a = ipaddress.ip_address(ip)
-    return a.is_private or a.is_loopback or a.is_link_local or a.is_reserved or a.is_multicast or a.is_unspecified
+    from .egress import ip_blocked  # one definition of "not public" for the pre-check and the proxy
+    return ip_blocked(ip)
 
 
 def host_problem(host: str | None) -> str | None:
@@ -379,8 +379,9 @@ def _due(c: dict, now: datetime) -> bool:
 async def loop():
     from playwright.async_api import async_playwright
     async with async_playwright() as pw:
-        browser = await pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None,
-                                           args=["--no-sandbox", "--disable-dev-shm-usage"])
+        from .egress import launch_filtered
+        browser, _proxy = await launch_filtered(pw, executable_path=os.environ.get("CHROMIUM_PATH") or None,
+                                                args=["--no-sandbox", "--disable-dev-shm-usage"])
         log.info("browser worker started")
         from .explorer import drafts_loop
         asyncio.create_task(drafts_loop(browser))
