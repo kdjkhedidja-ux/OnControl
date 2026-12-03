@@ -1,0 +1,24 @@
+# OnControl staging: the API and the browser worker, built from this repository.
+# Supabase (self-hosted) runs next to it from /opt/oncontrol-staging/supabase. See deploy/README.md.
+name: oncontrol-staging
+services:
+  api:
+    build: { context: ../../server, dockerfile: Dockerfile.api }
+    env_file: /opt/oncontrol-staging/staging.env
+    ports: ["127.0.0.1:8081:8080"]          # only nginx on this host can reach it
+    restart: unless-stopped
+    mem_limit: 512m
+  browser:
+    build: { context: ../../server, dockerfile: Dockerfile.browser }
+    env_file: /opt/oncontrol-staging/staging.env
+    environment:
+      ONCONTROL_ENV: production             # same rules as production: Chromium sandbox mandatory
+      REQUIRE_SANDBOX: "1"
+    security_opt:
+      # Chromium's sandbox needs user namespaces: Playwright's seccomp profile allows them, and the
+      # 'oncontrol-chromium' AppArmor profile (installed by setup.sh) permits them on Ubuntu 24.04.
+      - seccomp=/opt/oncontrol-staging/app/deploy/staging/chromium-seccomp.json
+      - apparmor=oncontrol-chromium
+    init: true
+    restart: unless-stopped
+    mem_limit: 1200m

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# oc-demo — break the demo store on purpose, to show OnControl detect, alert and repair it.
+#   oc-demo status
+#   oc-demo break php|db|page|slow|disk
+#   oc-demo restore          (puts the site files back; also an OnControl repair action)
+#   oc-demo fix              (repairs everything by hand, if you do not want to wait for OnControl)
+set -euo pipefail
+SITE=/var/www/oncontrol-demo
+STATE=/var/lib/oncontrol-demo
+FILL=/var/tmp/oncontrol-demo-fill
+PHPFPM="$(systemctl list-unit-files --type=service --no-legend 'php*-fpm.service' | awk 'NR==1{print $1}')"
+[ "$(id -u)" -eq 0 ] || { echo "run with sudo"; exit 1; }
+mkdir -p "$STATE"
+
+status() {
+  printf 'site:   %s\n' "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://127.0.0.1/ -H 'Host: demo.oncontrol.app')"
+  printf 'health: %s\n' "$(curl -s --max-time 10 http://127.0.0.1/api/health -H 'Host: demo.oncontrol.app' || echo timeout)"
+  printf 'php:    %s\n' "$(systemctl is-active "$PHPFPM")"
+  printf 'db:     %s\n' "$(systemctl is-active mariadb)"
+  printf 'disk:   %s\n' "$(df --output=pcent / | tail -1 | tr -d ' ')"
+}
+
+case "${1:-status}" in
+  status) status ;;
+  break)
+    case "${2:-}" in
+      php)  systemctl stop "$PHPFPM"; echo "PHP stopped: the store answers 502. OnControl can repair with 'restart_php_fpm'." ;;
+      db)   systemctl stop mariadb;  echo "Database stopped: pages fail and /api/health says db down. Repair: 'restart_mysql'." ;;
+      page) cp "$SITE/broken.php" "$SITE/index.php"; echo "Bad deploy: the home page crashes (500). Repair: 'restore_demo_site'." ;;
+      slow) touch "$STATE/slow"; echo "Health endpoint now takes 6 s. Repair: 'restore_demo_site'." ;;
+      disk)
+        size=$(df -B1 --output=size / | tail -1); used=$(df -B1 --output=used / | tail -1)
+        want=$(( size * 92 / 100 - used ))
+        free_after=$(( size - used - want ))
+        if [ "$want" -le 0 ]; then echo "disk already above 92%"; exit 0; fi
+        [ "$free_after" -gt $((2 * 1024 * 1024 * 1024)) ] || { echo "refusing: less than 2 GB would stay free"; exit 1; }
+        fallocate -l "$want" "$FILL"; echo "Disk filled to 92%. Repair: 'clean_demo_fill'." ;;
+      *) echo "usage: oc-demo break php|db|page|slow|disk"; exit 1 ;;
+    esac ;;
+  restore) cp "$SITE/.pristine/index.php" "$SITE/index.php"; rm -f "$STATE/slow"; echo "site files restored" ;;
+  fix)
+    systemctl start "$PHPFPM" mariadb
+    cp "$SITE/.pristine/index.php" "$SITE/index.php"; rm -f "$STATE/slow" "$FILL"
+    echo "everything repaired"; status ;;
+  *) sed -n '2,7p' "$0"; exit 1 ;;
+esac
