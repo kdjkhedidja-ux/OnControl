@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { I18nProvider, useI18n } from "./i18n";
 import { LangSwitch } from "./ui";
+import { SiteFooter } from "./Shell";
 import { IconApi, IconArrowRight, IconBrowser, IconServer2, IconSparkles } from "@tabler/icons-react";
 
 const INSTALL = "curl -sSL https://api.oncontrol.app/install.sh | sudo bash -s <TOKEN>";
@@ -32,7 +33,7 @@ function Logo() {
 
 function Nav() {
   const { t } = useI18n();
-  const links = [["product", "#product"], ["pricing", "#pricing"], ["docs", "#how"], ["faq", "#levels"]];
+  const links = [["product", "/product"], ["pricing", "#pricing"], ["docs", "#how"], ["faq", "#levels"]];
   return (
     <header className="absolute inset-x-0 top-0 z-20">
       <nav className="mx-auto flex max-w-[1440px] items-center justify-between px-6 py-5 md:px-10">
@@ -221,18 +222,6 @@ function Cta() {
   );
 }
 
-function Footer() {
-  const { t } = useI18n();
-  return (
-    <footer className="border-t border-line">
-      <div className="mx-auto flex max-w-[1240px] items-center justify-between px-6 py-8 text-sm text-faint md:px-10">
-        <Logo />
-        <span>© {new Date().getFullYear()} OnControl. {t.footer.rights}</span>
-      </div>
-    </footer>
-  );
-}
-
 export default function Landing() {
   return (
     <I18nProvider>
@@ -244,7 +233,7 @@ export default function Landing() {
         <Levels />
         <Cta />
       </main>
-      <Footer />
+      <SiteFooter />
     </I18nProvider>
   );
 }

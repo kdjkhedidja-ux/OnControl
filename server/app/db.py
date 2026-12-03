@@ -61,3 +61,8 @@ async def upload_object(bucket: str, path: str, data: bytes, content_type: str) 
                          headers={"apikey": config.SUPABASE_SECRET_KEY, "Authorization": f"Bearer {config.SUPABASE_SECRET_KEY}",
                                   "Content-Type": content_type, "x-upsert": "true", "Cache-Control": "no-cache"})
         return r.status_code < 300
+
+
+async def delete(table: str, match: dict) -> None:
+    r = await client().delete(f"/{table}", params=match, headers={"Prefer": "return=minimal"})
+    r.raise_for_status()

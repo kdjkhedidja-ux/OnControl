@@ -5,7 +5,7 @@ import "./globals.css";
 export const metadata = {
   title: "OnControl — Real-time monitoring that fixes itself",
   description:
-    "Monitor APIs, servers and pages around the clock. Email and WhatsApp alerts, and AI that repairs what breaks.",
+    "Monitor APIs, servers and pages around the clock. Email, Telegram, Slack and Discord alerts, and AI that repairs what breaks.",
 };
 
 export default function RootLayout({ children }) {

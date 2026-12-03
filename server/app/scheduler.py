@@ -51,6 +51,24 @@ async def mark_offline_agents():
                             "Server agent stopped reporting")
 
 
+RETENTION_DAYS = 90
+_last_cleanup: datetime | None = None
+
+
+async def cleanup():
+    """Retention promised in the privacy policy: results and closed incidents older than 90 days go; drafts after a day."""
+    global _last_cleanup
+    now = datetime.now(timezone.utc)
+    if _last_cleanup and now - _last_cleanup < timedelta(hours=6):
+        return
+    _last_cleanup = now
+    old = (now - timedelta(days=RETENTION_DAYS)).isoformat()
+    await db.delete("check_results", {"created_at": f"lt.{old}"})
+    await db.delete("incidents", {"status": "eq.resolved", "resolved_at": f"lt.{old}"})
+    await db.delete("journey_drafts", {"created_at": f"lt.{(now - timedelta(days=1)).isoformat()}"})
+    log.info("retention cleanup done")
+
+
 async def loop():
     while True:
         try:
@@ -59,6 +77,7 @@ async def loop():
             from . import incidents, remediation
             await incidents.flush_pending()
             await remediation.expire_stale()
+            await cleanup()
         except Exception:
             log.exception("scheduler tick failed")
         await asyncio.sleep(config.SCHEDULER_TICK)
