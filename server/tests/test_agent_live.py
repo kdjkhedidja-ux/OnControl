@@ -19,10 +19,11 @@ print(subprocess.run([sys.executable, f"{d}/agent.py", "enroll", "http://127.0.0
 assert json.load(open(f"{d}/actions.json"))["restart_nginx"]
 
 # queue one allowed + one NOT allowed action, then run one heartbeat
+AID = F.S["agents"][-1]["id"]
 F.S["remediation_actions"] += [
-  {"id": "ok1", "site_id": "site-1", "action_id": "clean_old_logs", "status": "approved", "decided_at": agents.now_iso()},
-  {"id": "evil", "site_id": "site-1", "action_id": "rm_everything", "status": "approved", "decided_at": agents.now_iso()},
-  {"id": "old", "site_id": "site-1", "action_id": "clean_old_logs", "status": "approved", "decided_at": "2026-01-01T00:00:00+00:00"}]
+  {"id": "ok1", "site_id": "site-1", "target_agent_id": AID, "action_id": "clean_old_logs", "status": "approved", "decided_at": agents.now_iso()},
+  {"id": "evil", "site_id": "site-1", "target_agent_id": AID, "action_id": "rm_everything", "status": "approved", "decided_at": agents.now_iso()},
+  {"id": "old", "site_id": "site-1", "target_agent_id": AID, "action_id": "clean_old_logs", "status": "approved", "decided_at": "2026-01-01T00:00:00+00:00"}]
 json.dump({"clean_old_logs": "echo cleaned"}, open(f"{d}/actions.json", "w"))
 subprocess.run([sys.executable, f"{d}/agent.py"], capture_output=True, text=True, timeout=60)
 st = {a["id"]: (a["status"], a.get("output")) for a in F.S["remediation_actions"]}

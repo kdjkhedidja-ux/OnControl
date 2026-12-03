@@ -278,7 +278,7 @@ function Site() {
     setErr(null); setFixMsg(null);
     const r = await fetch(`${API_URL}/sites/${id}/actions`, {
       method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ action_id: fix }) });
+      body: JSON.stringify({ action_id: fix.split("|")[1], agent_id: fix.split("|")[0] }) });
     if (!r.ok) return setErr(t.app.error);
     setFixMsg(t.app.fixSent); await load();
   };
@@ -464,15 +464,18 @@ function Site() {
                 ))}
               </ul>
               {(() => {
-                const acts = [...new Set(d.agents.filter((a) => a.status === "online").flatMap((a) => Object.keys(a.actions || {})))].sort();
+                // each option is one action on one server, so a fix always goes to the server you picked
+                const online = d.agents.filter((a) => a.status === "online");
+                const acts = online.flatMap((a) => Object.keys(a.actions || {}).sort().map((k) => ({
+                  value: `${a.id}|${k}`, label: online.length > 1 ? `${k} · ${a.hostname || a.id.slice(0, 8)}` : k })));
                 return acts.length > 0 && (
                   <div className="mb-4 border-b border-line pb-4">
                     <p className="mb-2 text-xs text-faint">{t.app.runFix}</p>
                     <div className="flex gap-2">
                       <div className="min-w-0 flex-1">
-                        <Dropdown full mono value={fix} label={t.app.runFix} onChange={setFix} options={acts.map((a) => ({ value: a, label: a }))} />
+                        <Dropdown full mono value={fix} label={t.app.runFix} onChange={setFix} options={acts} />
                       </div>
-                      <Button variant="ghost" disabled={!fix} onClick={async () => (await ask(t.app.runConfirm, { detail: fix, confirmLabel: t.app.run })) && runFix()}>{t.app.run}</Button>
+                      <Button variant="ghost" disabled={!fix} onClick={async () => (await ask(t.app.runConfirm, { detail: acts.find((o) => o.value === fix)?.label || fix, confirmLabel: t.app.run })) && runFix()}>{t.app.run}</Button>
                     </div>
                     {fixMsg && <p className="mt-2 text-xs text-ok">{fixMsg}</p>}
                   </div>

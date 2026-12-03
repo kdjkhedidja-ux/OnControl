@@ -96,7 +96,7 @@ print("enrollment ✔ one-time token, bad key rejected")
 # 3) heartbeat: nginx fails -> incident; then recovers -> resolved
 c.post("/agent/heartbeat", json={"results": [{"kind": "service", "name": "nginx", "ok": False, "detail": "inactive"}]}, headers=auth)
 assert SENT[-1] == ("down", "nginx", "inactive")
-S["remediation_actions"].append({"id": "a1", "site_id": "site-1", "action_id": "restart_nginx", "status": "approved",
+S["remediation_actions"].append({"id": "a1", "site_id": "site-1", "target_agent_id": en["agent_id"], "action_id": "restart_nginx", "status": "approved",
                                  "decided_at": __import__("app.agents", fromlist=["now_iso"]).now_iso()})
 hb = c.post("/agent/heartbeat", json={"results": [{"kind": "service", "name": "nginx", "ok": True, "detail": "active"}]}, headers=auth).json()
 assert SENT[-1][0] == "up" and hb["commands"][0]["action_id"] == "restart_nginx" and hb["commands"][0]["expires_at"]

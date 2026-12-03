@@ -67,10 +67,15 @@ async def propose(site: dict, check: dict, result: dict, incident_id: str):
         mode = pol[0]["mode"] if pol else "monitor"
         if mode == "monitor":
             return
-        agents = await db.select("agents", {"site_id": f"eq.{site['id']}", "status": "eq.online", "select": "id,actions"})
-        actions = {}
-        for a in agents:
-            actions.update(a.get("actions") or {})
+        # only the server that reported this failure can be repaired, and only with its own allowlist
+        if not check.get("agent_id"):
+            return
+        agents = await db.select("agents", {"id": f"eq.{check['agent_id']}", "site_id": f"eq.{site['id']}",
+                                            "status": "eq.online", "select": "id,actions"})
+        if not agents:
+            return
+        target = agents[0]["id"]
+        actions = dict(agents[0].get("actions") or {})
         if not actions:
             return
         since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
@@ -86,7 +91,7 @@ async def propose(site: dict, check: dict, result: dict, incident_id: str):
             return
         status = "approved" if mode == "auto" else "pending_approval"
         row = (await db.insert("remediation_actions", {
-            "site_id": site["id"], "incident_id": incident_id, "action_id": plan["action"],
+            "site_id": site["id"], "target_agent_id": target, "incident_id": incident_id, "action_id": plan["action"],
             "reason": plan["reason"], "status": status,
             **({"decided_at": now_iso(), "decided_via": "auto"} if mode == "auto" else {})}))[0]
         await db.audit(site["id"], "ai", "remediation.proposed", {"action": plan["action"], "mode": mode})

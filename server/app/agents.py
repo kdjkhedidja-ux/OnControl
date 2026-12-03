@@ -113,15 +113,16 @@ async def heartbeat(body: HeartbeatIn, authorization: str | None = Header(None))
     if was_offline:
         await db.audit(site["id"], f"agent:{agent['id']}", "agent.online")
 
+    # agent checks belong to the server that reports them (two servers can both run "nginx")
     existing = {(c["kind"], c["name"]): c for c in await db.select(
-        "checks", {"site_id": f"eq.{site['id']}", "kind": "in.(service,tool,resource)", "select": "*"})}
+        "checks", {"site_id": f"eq.{site['id']}", "agent_id": f"eq.{agent['id']}", "kind": "in.(service,tool,resource)", "select": "*"})}
     for r in body.results[:200]:
         if r.kind not in AGENT_KINDS:
             continue
         check = existing.get((r.kind, r.name))
         if not check:
-            check = (await db.insert("checks", {"site_id": site["id"], "kind": r.kind, "name": r.name,
-                                                "interval_seconds": 60}))[0]
+            check = (await db.insert("checks", {"site_id": site["id"], "agent_id": agent["id"], "kind": r.kind,
+                                                "name": r.name, "interval_seconds": 60}))[0]
             existing[(r.kind, r.name)] = check
         if check["enabled"]:
             # server logs can hold passwords or tokens: mask them before they are stored or shown to the AI
@@ -135,7 +136,7 @@ async def heartbeat(body: HeartbeatIn, authorization: str | None = Header(None))
     # Each approved action is handed over exactly once: the update only succeeds for rows still 'approved',
     # so two heartbeats can never both receive it. Approvals older than APPROVAL_TTL are not delivered.
     fresh = (datetime.now(timezone.utc) - timedelta(minutes=APPROVAL_TTL_MIN)).isoformat()
-    match = {"site_id": f"eq.{site['id']}", "status": "eq.approved", "decided_at": f"gt.{fresh}"}
+    match = {"site_id": f"eq.{site['id']}", "target_agent_id": f"eq.{agent['id']}", "status": "eq.approved", "decided_at": f"gt.{fresh}"}
     try:
         sent = await db.update("remediation_actions", match, {"status": "sent", "sent_at": now_iso()})
     except httpx.HTTPStatusError:  # database not migrated yet ('sent' unknown): old behaviour, the agent still runs once
@@ -156,7 +157,7 @@ class ActionResultIn(BaseModel):
 async def action_result(body: ActionResultIn, authorization: str | None = Header(None)):
     agent = await require_agent(authorization)
     rows = await db.update("remediation_actions",
-                           {"id": f"eq.{body.id}", "site_id": f"eq.{agent['site_id']}", "status": "in.(sent,approved)"},
+                           {"id": f"eq.{body.id}", "site_id": f"eq.{agent['site_id']}", "target_agent_id": f"eq.{agent['id']}", "status": "in.(sent,approved)"},
                            {"status": "executed" if body.success else "failed",
                             "executed_at": now_iso(), "output": (body.output or "")[:2000]})
     if not rows:
@@ -190,6 +191,7 @@ async def decision(action_id: str, body: DecisionIn, authorization: str | None =
 # ---------- customer: run an allowlisted fix manually from the dashboard ----------
 class RunIn(BaseModel):
     action_id: str = Field(max_length=64)
+    agent_id: str | None = Field(default=None, max_length=64)
 
 
 @router.post("/sites/{site_id}/actions")
@@ -199,15 +201,20 @@ async def run_action(site_id: str, body: RunIn, authorization: str | None = Head
     if not site:
         raise HTTPException(404, "site not found")
     agents = await db.select("agents", {"site_id": f"eq.{site_id}", "status": "eq.online", "select": "id,actions"})
-    if not any(body.action_id in (a.get("actions") or {}) for a in agents):
-        raise HTTPException(400, "action not available on any online agent")
+    candidates = [a for a in agents if body.action_id in (a.get("actions") or {})
+                  and (body.agent_id is None or a["id"] == body.agent_id)]
+    if not candidates:
+        raise HTTPException(400, "action not available on that server")
+    if len(candidates) > 1:  # several servers offer it: the owner must say which one
+        raise HTTPException(400, "choose the server")
+    target = candidates[0]["id"]
     from datetime import timedelta
     since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
     recent = await db.select("remediation_actions", {"site_id": f"eq.{site_id}", "requested_at": f"gt.{since}", "select": "id"})
     if len(recent) >= 20:
         raise HTTPException(429, "too many actions this hour")
     row = (await db.insert("remediation_actions", {
-        "site_id": site_id, "action_id": body.action_id, "status": "approved", "reason": "manual",
+        "site_id": site_id, "target_agent_id": target, "action_id": body.action_id, "status": "approved", "reason": "manual",
         "decided_by": user["id"], "decided_at": now_iso(), "decided_via": "dashboard"}))[0]
     await db.audit(site_id, f"user:{user['id']}", "action.manual", {"action": body.action_id})
     return {"ok": True, "id": row["id"]}

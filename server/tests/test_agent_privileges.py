@@ -29,7 +29,7 @@ assert as_agent("sudo -n /bin/id").returncode != 0, "agent must not run arbitrar
 assert as_agent("sudo -n /usr/local/lib/oncontrol/run-action not_listed").returncode != 0
 assert as_agent("sudo -n /usr/local/lib/oncontrol/run-action 'x; id'").returncode != 0
 
-F.S["remediation_actions"] += [{"id": "p1", "site_id": "site-1", "action_id": "whoami_to_file", "status": "approved", "decided_at": agents.now_iso()}]
+F.S["remediation_actions"] += [{"id": "p1", "site_id": "site-1", "target_agent_id": F.S["agents"][-1]["id"], "action_id": "whoami_to_file", "status": "approved", "decided_at": agents.now_iso()}]
 r = as_agent("python3 /opt/oncontrol/oncontrol_agent.py"); print(r.stderr[-300:])
 st = next(a for a in F.S["remediation_actions"] if a["id"] == "p1")
 assert st["status"] == "executed", st
