@@ -2,6 +2,7 @@
 types the real values (the site only lets the right password in), the recorded steps keep the placeholders,
 and every message to the AI is masked (the description is no longer exempt)."""
 import asyncio, json, sys, threading
+import os as _os; _os.environ.update(ONCONTROL_ENV="development", ONCONTROL_ALLOW_NO_SANDBOX="1")  # test Chromium runs as root: documented development mode
 from http.server import BaseHTTPRequestHandler, HTTPServer
 sys.path.insert(0, '.')
 from playwright.async_api import async_playwright

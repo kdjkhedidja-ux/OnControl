@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# OnControl agent installer:  curl -sSL __API__/install.sh | sudo bash -s <TOKEN>
+# OnControl agent installer. Recommended: let the website's bootstrap verify this file's signature first:
+#   curl -fsSL __SITE__/bootstrap.sh | bash -s <TOKEN>
+# (bootstrap.sh runs as your user, checks the signature, then runs this installer with sudo.)
 set -euo pipefail
 API="__API__"
 SITE="__SITE__"

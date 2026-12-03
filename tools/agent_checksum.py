@@ -23,3 +23,4 @@ isha = hashlib.sha256(script).hexdigest()
 (ROOT / "web/public/install-sha256.txt").write_text(
     f"# SHA-256 of {install.PROD_API}/install.sh (agent {version})\n{isha}  install.sh\n")
 print("install.sh", isha)
+print("now re-sign the installer: python3 tools/sign_installer.py --key <offline key>  (docs/installer-signing.md)")

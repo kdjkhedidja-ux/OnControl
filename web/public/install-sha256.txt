@@ -1,2 +1,2 @@
 # SHA-256 of https://api.oncontrol.app/install.sh (agent 0.4.0)
-a0091c56e1dda29eecec712a52eb15fefd3972c0185097d57c0ddc96ddf3f97e  install.sh
+6527df7c10b9c543145af264ef15238eece3c4e31ad808e38d937a452cb5c1b6  install.sh

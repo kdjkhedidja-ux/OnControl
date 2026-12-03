@@ -7,3 +7,7 @@ agent/config.yaml
 __pycache__/
 .DS_Store
 *.pyc
+
+# installer signing: the private key must never be committed
+*.key
+*private*.pem

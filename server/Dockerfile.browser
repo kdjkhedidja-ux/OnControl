@@ -4,6 +4,11 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt playwright==1.63.0
 COPY app ./app
 ENV PYTHONUNBUFFERED=1
+# Production defaults, baked into the image: Chromium's sandbox is mandatory. If it cannot start, the worker
+# refuses to start (browser_worker.launch_browser); there is no automatic --no-sandbox fallback.
+# Development-only opt-out (never in this image): ONCONTROL_ENV=development ONCONTROL_ALLOW_NO_SANDBOX=1.
+ENV ONCONTROL_ENV=production \
+    REQUIRE_SANDBOX=1
 # Never run the browser as root: Chromium's sandbox only works for an unprivileged user (pwuser ships with the image).
 USER pwuser
 CMD ["python", "-m", "app.browser_worker"]

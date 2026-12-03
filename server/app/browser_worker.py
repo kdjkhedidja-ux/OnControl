@@ -265,12 +265,33 @@ async def snapshot(page) -> str:
     return out
 
 
+async def new_journey_context(browser, **kw):
+    """A browser context for journeys and the recording AI: service workers blocked (their requests would
+    escape interception), the payment guard armed on every page/popup/frame/worker, internal hosts refused."""
+    kw.setdefault("viewport", {"width": 1366, "height": 768})
+    kw.setdefault("user_agent", UA)
+    ctx = await browser.new_context(service_workers="block", ignore_https_errors=False, **kw)
+    await paywall.install(ctx, deny=_literal_private)   # journeys never pay or place an order
+
+    async def guard(route):  # registered last, so it runs first: internal hosts never get a request
+        if _literal_private(urlparse(route.request.url).hostname):
+            await route.abort()
+        else:
+            await route.fallback()
+    await ctx.route("**/*", guard)
+    return ctx
+
+
 async def run_check(browser, cfg: dict) -> dict:
+    try:
+        require_sandbox()
+    except SandboxError as e:
+        return {"ok": False, "detail": str(e)}
     url = cfg["url"]
     problem = await asyncio.to_thread(host_problem, urlparse(url).hostname)
     if problem:
         return {"ok": False, "detail": problem}
-    ctx = await browser.new_context(viewport={"width": 1366, "height": 768}, user_agent=UA, ignore_https_errors=False)
+    ctx = await new_journey_context(browser)
     page = await ctx.new_page()
     js_errors, console_errors, failed = [], [], []
     origin = urlparse(url).hostname
@@ -279,13 +300,6 @@ async def run_check(browser, cfg: dict) -> dict:
     page.on("response", lambda r: r.status >= 400 and failed.append(f"{r.status} {r.url[:140]}"))
     page.on("requestfailed", lambda r: failed.append(f"{r.failure or 'failed'} {r.url[:140]}"))
 
-    async def guard(route):  # block sub-requests to internal hosts too
-        if _literal_private(urlparse(route.request.url).hostname):
-            await route.abort()
-        else:
-            await route.continue_()
-    await page.route("**/*", guard)
-    await paywall.install(page)   # journeys never pay or place an order
     await page.add_init_script(INIT_JS)
 
     try:
@@ -420,27 +434,67 @@ def _due(c: dict, now: datetime) -> bool:
 SANDBOX = {"on": False}
 
 
-async def launch_browser(pw):
+class SandboxError(RuntimeError):
+    pass
+
+
+def sandbox_policy(env=None) -> bool:
+    """Whether Chromium may run WITHOUT its sandbox. Production (the default) never may.
+
+    Production: REQUIRE_SANDBOX must be set to 1 (the browser image sets it) and the worker must not be root.
+    Development only: ONCONTROL_ENV=development plus ONCONTROL_ALLOW_NO_SANDBOX=1 allows --no-sandbox,
+    for laptops and containers where Chromium's sandbox cannot start. Anything else is refused."""
+    env = os.environ if env is None else env
+    mode = env.get("ONCONTROL_ENV", "production").strip().lower()
+    if mode not in ("production", "development"):
+        raise SandboxError(f"ONCONTROL_ENV must be 'production' or 'development', not {mode!r}")
+    if mode == "production":
+        if env.get("REQUIRE_SANDBOX") != "1":
+            raise SandboxError("production requires REQUIRE_SANDBOX=1: the browser worker never runs Chromium without its sandbox")
+        if env.get("ONCONTROL_ALLOW_NO_SANDBOX"):
+            raise SandboxError("ONCONTROL_ALLOW_NO_SANDBOX is a development-only setting; remove it in production")
+        return False
+    return env.get("ONCONTROL_ALLOW_NO_SANDBOX") == "1" and env.get("REQUIRE_SANDBOX") != "1"
+
+
+async def launch_browser(pw, env=None, uid=None):
     """Chromium with its own sandbox (renderer processes isolated from the worker), behind the egress filter.
-    If the platform does not allow the sandbox, keep the checks running without it and say so loudly,
-    unless REQUIRE_SANDBOX=1, in which case refuse to start."""
+    Fails closed: if the sandbox cannot start, the worker refuses to start (no silent --no-sandbox)."""
     from .egress import launch_filtered
-    exe = os.environ.get("CHROMIUM_PATH") or None
+    env = os.environ if env is None else env
+    uid = os.getuid() if uid is None else uid
+    allow_unsandboxed = sandbox_policy(env)
+    if uid == 0 and not allow_unsandboxed:
+        raise SandboxError("the browser worker must not run as root (Chromium's sandbox needs an unprivileged user)")
+    exe = env.get("CHROMIUM_PATH") or None
+    browser = None
     try:
         browser, _ = await launch_filtered(pw, executable_path=exe, chromium_sandbox=True, args=["--disable-dev-shm-usage"])
         page = await browser.new_page()          # the sandbox fails at the first renderer, not at launch
         await page.goto("about:blank")
         await page.close()
         SANDBOX["on"] = True
-        log.info("chromium sandbox: ON (running as uid %s)", os.getuid())
+        log.info("chromium sandbox: ON (running as uid %s)", uid)
         return browser
     except Exception as e:
-        if os.environ.get("REQUIRE_SANDBOX") == "1":
-            raise
-        log.error("chromium sandbox: UNAVAILABLE on this host (%s) — running without it; "
-                  "set REQUIRE_SANDBOX=1 to refuse instead", str(e).splitlines()[0][:160])
+        if browser is not None:
+            try:
+                await browser.close()
+            except Exception:
+                pass
+        if not allow_unsandboxed:
+            log.error("chromium sandbox: FAILED (%s) — refusing to start", str(e).splitlines()[0][:160])
+            raise SandboxError("Chromium sandbox could not start; the browser worker refuses to run without it") from e
+        log.warning("chromium sandbox: OFF — development mode (ONCONTROL_ENV=development, ONCONTROL_ALLOW_NO_SANDBOX=1)")
+    SANDBOX["on"] = False
     browser, _ = await launch_filtered(pw, executable_path=exe, args=["--no-sandbox", "--disable-dev-shm-usage"])
     return browser
+
+
+def require_sandbox():
+    """Per task: never run a journey in an unsandboxed browser unless development mode allowed it."""
+    if not SANDBOX["on"] and not sandbox_policy():
+        raise SandboxError("Chromium sandbox is not on; journey not run")
 
 
 async def loop():
