@@ -21,12 +21,16 @@ PAID = ("starter", "pro", "business")
 ACTIVE = {"active", "trialing", "past_due"}   # past_due keeps the plan while Stripe retries the card
 
 
-def price_ids() -> dict[str, str]:
-    return {p: getattr(config, f"STRIPE_PRICE_{p.upper()}") for p in PAID if getattr(config, f"STRIPE_PRICE_{p.upper()}")}
+INTERVALS = {"month": "", "year": "_YEARLY"}
+
+
+def price_ids(interval: str = "month") -> dict[str, str]:
+    suffix = INTERVALS.get(interval, "")
+    return {p: v for p in PAID if (v := getattr(config, f"STRIPE_PRICE_{p.upper()}{suffix}", ""))}
 
 
 def plan_of_price(price_id: str | None) -> str | None:
-    return next((p for p, pid in price_ids().items() if pid == price_id), None)
+    return next((p for iv in INTERVALS for p, pid in price_ids(iv).items() if pid == price_id), None)
 
 
 def _flat(data: dict, prefix: str = "") -> list[tuple[str, str]]:
@@ -93,12 +97,13 @@ async def _customer(user: dict, prof: dict) -> str:
 
 class CheckoutIn(BaseModel):
     plan: str
+    interval: str = "month"
 
 
 @router.post("/billing/checkout")
 async def checkout(body: CheckoutIn, authorization: str | None = Header(None)):
     user = await require_user(authorization)
-    price = price_ids().get(body.plan)
+    price = price_ids(body.interval if body.interval in INTERVALS else "month").get(body.plan)
     if not price:
         raise HTTPException(400, "unknown plan")
     prof = await _profile(user["id"])
@@ -174,6 +179,7 @@ async def apply_subscription(sub: dict):
     new_plan = plan if (plan and status in ACTIVE) else "free"
     await db.update("profiles", {"id": f"eq.{uid}"}, {
         "plan": new_plan, "plan_status": status, "plan_renews_at": _period_end(sub) if new_plan != "free" else None,
+        "plan_interval": (items[0]["price"].get("recurring") or {}).get("interval") if items and new_plan != "free" else None,
         "plan_cancels_at_period_end": bool(sub.get("cancel_at_period_end") or sub.get("cancel_at")) and new_plan != "free",
         "stripe_customer_id": sub.get("customer"),
         "stripe_subscription_id": sub.get("id") if new_plan != "free" else None,

@@ -7,7 +7,7 @@ export const PLAN_TEXT = {
   en: {
     names: { free: "Free", starter: "Starter", pro: "Pro", business: "Business" },
     blurb: { free: "To try OnControl on one site", starter: "For a freelancer or a small shop", pro: "For a growing product", business: "For agencies and several products" },
-    perMonth: "/ month", vat: "VAT incl.", popular: "Most popular",
+    perMonth: "/ month", perYear: "/ year", vat: "VAT incl.", monthly: "Monthly", yearly: "Yearly", save: "2 months free", perMonthEq: (v) => `${v} € / month billed yearly`, popular: "Most popular",
     sites: (n) => `${n} site${n > 1 ? "s" : ""}`, http: (n) => `${n} page, API or SSL checks`,
     interval: (s) => `Every ${s >= 300 ? "5 minutes" : "minute"}`, browser: (n) => `${n} real-browser check${n > 1 ? "s" : ""}`,
     journeys: (n) => (n ? `${n} user journeys, AI-recorded and self-healing` : "No user journeys"),
@@ -16,7 +16,7 @@ export const PLAN_TEXT = {
   fr: {
     names: { free: "Gratuit", starter: "Starter", pro: "Pro", business: "Business" },
     blurb: { free: "Pour essayer OnControl sur un site", starter: "Pour un indépendant ou une petite boutique", pro: "Pour un produit qui grandit", business: "Pour les agences et plusieurs produits" },
-    perMonth: "/ mois", vat: "TTC", popular: "Le plus choisi",
+    perMonth: "/ mois", perYear: "/ an", vat: "TTC", monthly: "Mensuel", yearly: "Annuel", save: "2 mois offerts", perMonthEq: (v) => `soit ${v} € / mois, facturé à l’année`, popular: "Le plus choisi",
     sites: (n) => `${n} site${n > 1 ? "s" : ""}`, http: (n) => `${n} tests de page, d’API ou SSL`,
     interval: (s) => `Toutes les ${s >= 300 ? "5 minutes" : "minutes"}`, browser: (n) => `${n} test${n > 1 ? "s" : ""} en vrai navigateur`,
     journeys: (n) => (n ? `${n} parcours utilisateur, enregistrés et réparés par l’IA` : "Pas de parcours utilisateur"),
@@ -25,7 +25,7 @@ export const PLAN_TEXT = {
   ar: {
     names: { free: "مجانية", starter: "Starter", pro: "Pro", business: "Business" },
     blurb: { free: "لتجربة OnControl على موقع واحد", starter: "للمستقل أو المتجر الصغير", pro: "لمنتج في طور النمو", business: "للوكالات وعدة منتجات" },
-    perMonth: "/ شهرياً", vat: "شامل الضريبة", popular: "الأكثر اختياراً",
+    perMonth: "/ شهرياً", perYear: "/ سنوياً", vat: "شامل الضريبة", monthly: "شهري", yearly: "سنوي", save: "شهران مجاناً", perMonthEq: (v) => `أي ${v} € شهرياً بفوترة سنوية`, popular: "الأكثر اختياراً",
     sites: (n) => (n > 1 ? `${n} مواقع` : "موقع واحد"), http: (n) => `${n} فحصاً للصفحات وواجهات API وSSL`,
     interval: (s) => (s >= 300 ? "كل 5 دقائق" : "كل دقيقة"), browser: (n) => `${n} فحص بمتصفح حقيقي`,
     journeys: (n) => (n ? `${n} رحلة مستخدم يسجّلها ويصلحها الذكاء الاصطناعي` : "بدون رحلات مستخدم"),
@@ -34,7 +34,7 @@ export const PLAN_TEXT = {
 };
 
 /** Four plan cards from the plan_limits rows. `action(plan)` returns the button (or null). */
-export function PlanCards({ limits, locale, current, action, light = false }) {
+export function PlanCards({ limits, locale, current, action, interval = "month" }) {
   const p = PLAN_TEXT[locale] || PLAN_TEXT.en;
   const rows = PLAN_ORDER.map((k) => limits.find((l) => l.plan === k)).filter(Boolean);
   const line = (ok, text) => (
@@ -54,10 +54,20 @@ export function PlanCards({ limits, locale, current, action, light = false }) {
             {popular && <span className="absolute -top-2.5 start-5 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-black">{p.popular}</span>}
             <p className="text-lg font-medium">{p.names[l.plan]}</p>
             <p className="mt-1 min-h-[2.5rem] text-xs leading-relaxed text-muted">{p.blurb[l.plan]}</p>
-            <p className="mt-3 flex items-baseline gap-1.5">
-              <span className="text-3xl font-medium tracking-tight">{Number(l.price_eur)} €</span>
-              <span className="text-xs text-faint">{p.perMonth} · {p.vat}</span>
-            </p>
+            {interval === "year" && l.price_year_eur > 0 ? (
+              <>
+                <p className="mt-3 flex items-baseline gap-1.5">
+                  <span className="text-3xl font-medium tracking-tight">{Number(l.price_year_eur)} €</span>
+                  <span className="text-xs text-faint">{p.perYear} · {p.vat}</span>
+                </p>
+                <p className="mt-1 text-xs text-ok">{p.perMonthEq((l.price_year_eur / 12).toFixed(2).replace(".", locale === "en" ? "." : ","))}</p>
+              </>
+            ) : (
+              <p className="mt-3 flex items-baseline gap-1.5">
+                <span className="text-3xl font-medium tracking-tight">{Number(l.price_eur)} €</span>
+                <span className="text-xs text-faint">{p.perMonth} · {p.vat}</span>
+              </p>
+            )}
             <ul className="mt-4 flex-1 space-y-2">
               {line(true, p.sites(l.sites))}
               {line(true, p.http(l.http_checks))}
@@ -72,6 +82,22 @@ export function PlanCards({ limits, locale, current, action, light = false }) {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** Monthly / Yearly switch, with the yearly saving. */
+export function IntervalSwitch({ value, onChange, locale }) {
+  const p = PLAN_TEXT[locale] || PLAN_TEXT.en;
+  return (
+    <div className="inline-flex rounded-full border border-line-strong p-1 text-sm" role="radiogroup">
+      {["month", "year"].map((v) => (
+        <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)}
+          className={`rounded-full px-4 py-1.5 transition-colors ${value === v ? "bg-white text-black" : "text-muted hover:text-fg"}`}>
+          {v === "month" ? p.monthly : p.yearly}
+          {v === "year" && <span className={`ms-2 rounded-full px-1.5 py-0.5 text-[11px] ${value === v ? "bg-black/10" : "bg-ok/15 text-ok"}`}>{p.save}</span>}
+        </button>
+      ))}
     </div>
   );
 }

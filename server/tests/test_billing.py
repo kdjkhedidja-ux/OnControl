@@ -18,6 +18,8 @@ assert not b.verify_signature(body, f"t={ts - 1000},v1={sig}", secret)        # 
 assert not b.verify_signature(body + b" ", f"t={ts},v1={sig}", secret)        # tampered
 
 config.STRIPE_PRICE_STARTER, config.STRIPE_PRICE_PRO, config.STRIPE_PRICE_BUSINESS = "price_s", "price_p", "price_b"
+config.STRIPE_PRICE_PRO_YEARLY = "price_py"
+assert b.plan_of_price("price_py") == "pro" and b.price_ids("year") == {"pro": "price_py"} and b.price_ids("month")["starter"] == "price_s"
 calls = []
 async def update(t, m, v): calls.append(("update", t, v))
 async def rpc(fn, a): calls.append(("rpc", fn, a))

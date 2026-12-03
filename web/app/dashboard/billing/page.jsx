@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { I18nProvider, useI18n } from "../../../components/i18n";
-import { PLAN_TEXT, PlanCards } from "../../../components/Plans";
+import { IntervalSwitch, PLAN_TEXT, PlanCards } from "../../../components/Plans";
 import { AppHeader, Button, Card, ConfirmProvider, timeAgo, useSession } from "../../../components/ui";
 import { API_URL, supabase } from "../../../lib/supabase";
 
@@ -18,11 +18,12 @@ function Billing() {
   const [busy, setBusy] = useState(null);
   const [msg, setMsg] = useState(null);
   const [wanted, setWanted] = useState(null);
+  const [period, setPeriod] = useState("month");
 
   const load = useCallback(async () => {
     const sb = supabase();
     const [prof, limits, sites, checks] = await Promise.all([
-      sb.from("profiles").select("plan,plan_status,plan_renews_at,plan_cancels_at_period_end,stripe_customer_id").eq("id", session.user.id).single(),
+      sb.from("profiles").select("plan,plan_status,plan_renews_at,plan_cancels_at_period_end,plan_interval,stripe_customer_id").eq("id", session.user.id).single(),
       sb.from("plan_limits").select("*").order("sort"),
       sb.from("sites").select("id"),
       sb.from("checks").select("kind,config,enabled"),
@@ -39,6 +40,7 @@ function Billing() {
     if (q.get("status") === "success") setMsg({ ok: true, text: b.success });
     if (q.get("status") === "cancelled") setMsg({ ok: false, text: b.cancelled });
     if (q.get("plan")) setWanted(q.get("plan"));
+    if (q.get("interval") === "year") setPeriod("year");
     // The webhook may land a few seconds after the redirect: refresh a couple of times
     if (q.get("status") === "success") { const i = setInterval(load, 3000); setTimeout(() => clearInterval(i), 15000); }
   }, [session, load, b.success, b.cancelled]);
@@ -91,7 +93,7 @@ function Billing() {
           <Card title={b.current}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-2xl font-medium">{names[plan]}</p>
+                <p className="text-2xl font-medium">{names[plan]}{d.prof?.plan_interval && <span className="ms-2 align-middle text-xs font-normal text-muted">· {d.prof.plan_interval === "year" ? b.yearly : b.monthly}</span>}</p>
                 <p className="mt-1 text-xs text-muted">
                   {comp ? b.comp : d.prof?.plan_status === "past_due" ? b.pastDue
                     : d.prof?.plan_renews_at ? `${d.prof.plan_cancels_at_period_end ? b.ends : b.renews} ${new Date(d.prof.plan_renews_at).toLocaleDateString(locale)}` : b.freeNote}
@@ -111,12 +113,15 @@ function Billing() {
             </div>
           </Card>
         </div>
-        <h2 className="mb-4 mt-10 text-lg font-medium">{b.plans}</h2>
-        <PlanCards limits={d.limits} locale={locale} current={plan} action={(p, mine) => mine ? (
+        <div className="mb-4 mt-10 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-medium">{b.plans}</h2>
+          <IntervalSwitch value={period} onChange={setPeriod} locale={locale} />
+        </div>
+        <PlanCards limits={d.limits} locale={locale} interval={period} current={plan} action={(p, mine) => mine ? (
           <p className="rounded-full border border-ok/40 px-4 py-2 text-center text-sm text-ok">{b.yourPlan}</p>
         ) : p === "free" ? null : (
           <Button className={`w-full ${wanted === p ? "ring-2 ring-ok" : ""}`} variant={p === "pro" || wanted === p ? "primary" : "ghost"}
-            disabled={!!busy || comp} onClick={() => go("/billing/checkout", { plan: p }, p)}>
+            disabled={!!busy || comp} onClick={() => go("/billing/checkout", { plan: p, interval: period }, p)}>
             {busy === p ? b.redirecting : `${b.switch} ${names[p]}`}
           </Button>
         )} />
