@@ -15,9 +15,8 @@ from urllib.parse import urlparse
 import httpx
 
 from . import config, db
-from . import paywall
 from . import redact
-from .browser_worker import UA, _literal_private, host_problem, run_steps
+from .browser_worker import host_problem, new_journey_context, run_steps
 from .journeys import MAX_STEPS, describe, normalize, validate_steps
 
 log = logging.getLogger("oncontrol.explorer")
@@ -144,16 +143,8 @@ async def explore(browser, url: str, goal: str, progress=None, model: str | None
     problem = await asyncio.to_thread(host_problem, urlparse(url).hostname)
     if problem:
         raise ValueError(problem)
-    ctx = await browser.new_context(viewport={"width": 1366, "height": 768}, user_agent=UA)
+    ctx = await new_journey_context(browser)   # the recording AI cannot pay or place an order either
     page = await ctx.new_page()
-
-    async def guard(route):  # never let the page pull from internal hosts
-        if _literal_private(urlparse(route.request.url).hostname):
-            await route.abort()
-        else:
-            await route.continue_()
-    await page.route("**/*", guard)
-    await paywall.install(page)   # the recording AI cannot pay or place an order either
     steps: list[dict] = []
     fails = 0
     try:

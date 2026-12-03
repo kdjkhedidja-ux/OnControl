@@ -44,6 +44,16 @@ async def install_sh(request: Request):
     return render_install(_base(request), config.APP_URL)
 
 
+@router.get("/install.sh.sig", response_class=PlainTextResponse)
+async def install_sig():
+    """Signature of the production install.sh, checked by the website's bootstrap.sh with a public key the
+    bootstrap carries itself (never fetched from this API)."""
+    sig = DIST / "install.sh.sig"
+    if not sig.exists():
+        raise HTTPException(404, "installer signature not published")
+    return sig.read_text()
+
+
 @router.get("/agent/{version}.py", response_class=PlainTextResponse)
 async def agent_versioned(version: str):
     current, _, raw = agent_release()

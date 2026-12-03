@@ -1,4 +1,5 @@
 import os, sys, asyncio, threading
+import os as _os; _os.environ.update(ONCONTROL_ENV="development", ONCONTROL_ALLOW_NO_SANDBOX="1")  # test Chromium runs as root: documented development mode
 from http.server import BaseHTTPRequestHandler, HTTPServer
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 os.environ.update(SUPABASE_URL="http://fake", SUPABASE_SECRET_KEY="x")

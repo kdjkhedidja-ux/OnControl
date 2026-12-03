@@ -1,5 +1,6 @@
 """Self-healing journeys on a page where 'Menu' was renamed 'Navigation'."""
 import asyncio, sys, threading
+import os as _os; _os.environ.update(ONCONTROL_ENV="development", ONCONTROL_ALLOW_NO_SANDBOX="1")  # test Chromium runs as root: documented development mode
 from http.server import BaseHTTPRequestHandler, HTTPServer
 sys.path.insert(0, '.')
 from playwright.async_api import async_playwright

@@ -15,7 +15,7 @@ def _needs(name):
     if name == "test_agent_privileges.py" and (os.geteuid() != 0 and not shutil.which("sudo")):
         return "needs root or sudo"
     if name in {"test_browser.py", "test_egress.py", "test_explorer.py", "test_healer.py", "test_paywall.py",
-                "test_journey_secrets.py", "test_journey_account.py"}:
+                "test_journey_secrets.py", "test_journey_account.py", "test_sandbox_live.py"}:
         try:
             import playwright  # noqa: F401
         except ImportError:
@@ -40,6 +40,8 @@ class ScriptItem(pytest.Item):
             pytest.skip(why)
         r = subprocess.run([sys.executable, str(self.path)], cwd=SERVER, capture_output=True, text=True,
                            timeout=int(os.environ.get("TEST_TIMEOUT", "300")))
+        if r.returncode == 77:   # the script says this machine cannot run it: report NOT RUN, never PASS
+            pytest.skip((r.stdout.strip().splitlines() or ["not run"])[-1][:200])
         if r.returncode != 0:
             raise ScriptFailed((r.stdout[-3000:] + "\n" + r.stderr[-6000:]).strip())
 
