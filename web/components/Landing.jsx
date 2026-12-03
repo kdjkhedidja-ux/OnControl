@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useInteractive } from "./Motion";
 import { I18nProvider, useI18n } from "./i18n";
@@ -8,12 +7,12 @@ import { SiteFooter } from "./Shell";
 import { IconApi, IconArrowRight, IconBrowser, IconServer2, IconSparkles } from "@tabler/icons-react";
 
 function DemoButton({ t }) {
-  // The live demo: a real monitored server that breaks and gets repaired every few minutes (/demo).
+  // Opens the recorded demo video directly.
   return (
-    <Link href="/demo" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg">
+    <a href="/demo/oncontrol-demo-desktop.mp4" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg">
       <span className="relative flex h-2 w-2" aria-hidden="true"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" /></span>
       {t.hero.demo}<IconArrowRight size={15} stroke={1.8} className="rtl:rotate-180" aria-hidden="true" />
-    </Link>
+    </a>
   );
 }
 
@@ -89,9 +88,6 @@ function Hero() {
           {t.hero.subtitle}
         </p>
         <div className="fade mt-9 flex flex-col items-center gap-4" style={{ animationDelay: "220ms" }}>
-          <a id="start" href="/login#signup" className="rounded-full bg-white px-6 py-2.5 text-sm font-medium text-black shadow-[0_0_40px_rgb(255_255_255/.25)] hover:bg-white/90">
-            {t.hero.cta}
-          </a>
           <DemoButton t={t} />
         </div>
       </div>
