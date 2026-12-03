@@ -20,12 +20,29 @@ def _admin_headers() -> dict:
     return {"apikey": config.SUPABASE_SECRET_KEY, "Authorization": f"Bearer {config.SUPABASE_SECRET_KEY}"}
 
 
+async def _cancel_subscription(uid: str) -> None:
+    """Cancel the Stripe subscription immediately. If Stripe can't confirm it, the deletion stops here."""
+    from . import billing
+    rows = await db.select("profiles", {"id": f"eq.{uid}", "select": "stripe_subscription_id,plan_status"})
+    sub = rows[0].get("stripe_subscription_id") if rows else None
+    if not sub or rows[0].get("plan_status") == "canceled":
+        return
+    try:
+        await billing.stripe("DELETE", f"subscriptions/{sub}")
+    except billing.StripeError as e:
+        if (e.detail or {}).get("code") != "resource_missing":  # already gone is fine
+            raise HTTPException(502, "could not cancel the subscription; nothing was deleted. Contact support@oncontrol.app")
+    log.info("subscription cancelled before account deletion")
+
+
 @router.post("/account/delete")
 async def delete_account(body: DeleteIn, authorization: str | None = Header(None)):
     user = await require_user(authorization)
     if body.confirm_email.strip().lower() != (user.get("email") or "").lower():
         raise HTTPException(400, "email does not match")
     uid = user["id"]
+    # 0. Stop billing first: a deleted account must never be charged again.
+    await _cancel_subscription(uid)
     sites = await db.select("sites", {"owner_id": f"eq.{uid}", "select": "id"})
     site_ids = [s["id"] for s in sites]
     # 1. Failure screenshots (storage is not covered by database cascades)
