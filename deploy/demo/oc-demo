@@ -13,8 +13,8 @@ PHPFPM="$(systemctl list-unit-files --type=service --no-legend 'php*-fpm.service
 mkdir -p "$STATE"
 
 status() {
-  printf 'site:   %s\n' "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://127.0.0.1/ -H 'Host: demo.oncontrol.app')"
-  printf 'health: %s\n' "$(curl -s --max-time 10 http://127.0.0.1/api/health -H 'Host: demo.oncontrol.app' || echo timeout)"
+  printf 'site:   %s\n' "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 --resolve demo.oncontrol.app:443:127.0.0.1 https://demo.oncontrol.app/)"
+  printf 'health: %s\n' "$(curl -s --max-time 10 --resolve demo.oncontrol.app:443:127.0.0.1 https://demo.oncontrol.app/api/health || echo timeout)"
   printf 'php:    %s\n' "$(systemctl is-active "$PHPFPM")"
   printf 'db:     %s\n' "$(systemctl is-active mariadb)"
   printf 'disk:   %s\n' "$(df --output=pcent / | tail -1 | tr -d ' ')"

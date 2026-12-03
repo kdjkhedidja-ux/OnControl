@@ -74,7 +74,7 @@ json.dump(a, open(p, "w"), indent=2)
 PY
 chown root:root /etc/oncontrol/actions.json; chmod 644 /etc/oncontrol/actions.json
 
-curl -fsS -H "Host: $HOST" http://127.0.0.1/api/health && echo
+curl -fsS --resolve "$HOST:443:127.0.0.1" "https://$HOST/api/health" 2>/dev/null || curl -fsS -H "Host: $HOST" http://127.0.0.1/api/health; echo
 echo
 echo "✓ Demo store: https://$HOST   (account demo@atlas.test / demo1234)"
 echo "  Health API: https://$HOST/api/health"
