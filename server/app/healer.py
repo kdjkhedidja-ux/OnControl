@@ -46,7 +46,7 @@ async def _ask(prompt: str) -> dict:
     async with httpx.AsyncClient(timeout=60) as c:
         r = await c.post("https://api.anthropic.com/v1/messages",
                          headers={"x-api-key": config.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01"},
-                         json={"model": config.AI_MODEL, "max_tokens": 500, "system": RULES,
+                         json={"model": config.AI_MODEL_SMART, "max_tokens": 500, "system": RULES,
                                "messages": [{"role": "user", "content": prompt}]})
         r.raise_for_status()
         data = r.json()

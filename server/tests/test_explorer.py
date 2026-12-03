@@ -34,7 +34,7 @@ SCRIPT = [
     {"done": True},
 ]
 seen = []
-async def fake_ask(history):
+async def fake_ask(history, model=None):
     seen.append(history[-1]["content"])
     return SCRIPT.pop(0)
 ex._ask = fake_ask

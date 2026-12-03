@@ -12,7 +12,9 @@ WA_TOKEN = os.environ.get("WA_TOKEN", "")
 WA_PHONE_ID = os.environ.get("WA_PHONE_ID", "")
 
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
-AI_MODEL = os.environ.get("AI_MODEL", "claude-sonnet-5-5")
+AI_MODEL = os.environ.get("AI_MODEL", "claude-sonnet-5-5")              # general / fallback
+AI_MODEL_FAST = os.environ.get("AI_MODEL_FAST", AI_MODEL)  # high volume: diagnoses, journey recording (Haiku once validated)
+AI_MODEL_SMART = os.environ.get("AI_MODEL_SMART", "claude-opus-5-5")   # rare, consequential: server repairs, journey repairs
 
 SCHEDULER_TICK = int(os.environ.get("SCHEDULER_TICK", "30"))
 AGENT_OFFLINE_AFTER = int(os.environ.get("AGENT_OFFLINE_AFTER", "300"))

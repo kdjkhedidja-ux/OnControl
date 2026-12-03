@@ -42,7 +42,7 @@ async def owner_locale(site_id: str) -> str:
         return "en"
 
 
-async def diagnose(site: dict, check: dict, result: dict, related: list[str] | None = None) -> str | None:
+async def diagnose(site: dict, check: dict, result: dict, related: list[str] | None = None, model: str | None = None) -> str | None:
     if not config.ANTHROPIC_API_KEY:
         return None
     lang = LANG_NAMES[await owner_locale(site["id"])]
@@ -55,7 +55,7 @@ async def diagnose(site: dict, check: dict, result: dict, related: list[str] | N
         async with httpx.AsyncClient(timeout=45) as c:
             r = await c.post("https://api.anthropic.com/v1/messages",
                              headers={"x-api-key": config.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01"},
-                             json={"model": config.AI_MODEL, "max_tokens": 300,
+                             json={"model": model or config.AI_MODEL_FAST, "max_tokens": 300,
                                    "messages": [{"role": "user", "content": prompt}]})
             r.raise_for_status()
             return "".join(b.get("text", "") for b in r.json().get("content", []) if b.get("type") == "text").strip() or None

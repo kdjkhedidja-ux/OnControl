@@ -73,11 +73,21 @@ def _page_text(p: dict) -> str:
             f"Interactive elements:\n" + "\n".join(f"- {i}" for i in p["items"]) + f"\nVisible text: {p['text']}")
 
 
-async def _ask(messages: list) -> dict:
+def _cached(messages: list) -> list:
+    """Mark the end of the conversation so far for prompt caching: each turn re-reads the history from cache."""
+    out = [dict(m) for m in messages]
+    last = out[-1]
+    out[-1] = {**last, "content": [{"type": "text", "text": last["content"], "cache_control": {"type": "ephemeral"}}]}
+    return out
+
+
+async def _ask(messages: list, model: str | None = None) -> dict:
     async with httpx.AsyncClient(timeout=60) as c:
         r = await c.post("https://api.anthropic.com/v1/messages",
                          headers={"x-api-key": config.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01"},
-                         json={"model": config.AI_MODEL, "max_tokens": 1000, "system": RULES, "messages": messages})
+                         json={"model": model or config.AI_MODEL_FAST, "max_tokens": 1000,
+                               "system": [{"type": "text", "text": RULES, "cache_control": {"type": "ephemeral"}}],
+                               "messages": _cached(messages)})
         r.raise_for_status()
         data = r.json()
     text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
@@ -103,7 +113,7 @@ def first_json(text: str) -> dict:
     raise ValueError("no JSON in reply")
 
 
-async def explore(browser, url: str, goal: str, progress=None) -> list[dict]:
+async def explore(browser, url: str, goal: str, progress=None, model: str | None = None) -> list[dict]:
     """Walk the site with Claude choosing each step. Returns validated steps; raises ValueError on failure."""
     problem = await asyncio.to_thread(host_problem, urlparse(url).hostname)
     if problem:
@@ -126,7 +136,7 @@ async def explore(browser, url: str, goal: str, progress=None) -> list[dict]:
                                                f"{_page_text(await page.evaluate(PAGE_JS))}"}]
         for _ in range(MAX_TURNS):
             try:
-                ans = await _ask(history)
+                ans = await _ask(history, model)
             except ValueError:  # unreadable reply: ask again instead of giving up
                 fails += 1
                 if fails > MAX_FAILS:
@@ -171,12 +181,31 @@ async def explore(browser, url: str, goal: str, progress=None) -> list[dict]:
         await ctx.close()
 
 
+async def _run_evals():
+    """Model comparison on real inputs: rows inserted by an operator in ai_evals (service-only table)."""
+    from . import incidents, remediation
+    rows = await db.select("ai_evals", {"status": "eq.pending", "order": "created_at", "limit": "5", "select": "*"})
+    for e in rows:
+        t0 = time.monotonic()
+        i = e["input"]
+        try:
+            if e["kind"] == "diagnosis":
+                out = {"text": await incidents.diagnose(i["site"], i["check"], i["result"], i.get("related"), model=e["model"])}
+            else:
+                out = {"plan": await remediation.ask_ai(i["site"], i["check"], i["result"], i["actions"], i.get("lang", "English"),
+                                                        model=e["model"])}
+            await db.update("ai_evals", {"id": f"eq.{e['id']}"}, {"status": "done", "output": out, "ms": int((time.monotonic() - t0) * 1000)})
+        except Exception as ex:  # noqa: BLE001
+            await db.update("ai_evals", {"id": f"eq.{e['id']}"}, {"status": "failed", "output": {"error": type(ex).__name__}})
+
+
 async def drafts_loop(browser):
     """Pick up journey drafts requested from the dashboard (journey_drafts table) and explore them."""
     while True:
         try:
+            await _run_evals()
             pending = await db.select("journey_drafts", {"status": "eq.pending", "order": "created_at", "limit": "1",
-                                                         "select": "id,url,description,created_at"})
+                                                         "select": "id,url,description,created_at,model"})
             for d in pending:
                 await _run_draft(browser, d)
         except Exception:
@@ -199,10 +228,22 @@ async def _run_draft(browser, d: dict):
     try:
         if not config.ANTHROPIC_API_KEY:
             raise ValueError("AI not configured")
-        steps = await asyncio.wait_for(explore(browser, d["url"], d["description"], progress), timeout=240)
+        chain = [d["model"]] if d.get("model") else list(dict.fromkeys([config.AI_MODEL_FAST, config.AI_MODEL]))
+        last_err = None
+        for i, model in enumerate(chain):
+            try:
+                steps = await asyncio.wait_for(explore(browser, d["url"], d["description"], progress, model), timeout=240)
+                break
+            except (ValueError, asyncio.TimeoutError) as e:
+                last_err = e
+                log.info("journey draft %s: %s could not finish (%s)", d["id"], model, str(e)[:120] or "timeout")
+                if i + 1 < len(chain):
+                    await progress(f"Trying again with a stronger model…", [])
+        else:
+            raise last_err
         await db.update("journey_drafts", {"id": f"eq.{d['id']}"},
-                        {"status": "done", "steps": steps, "progress": None, "updated_at": stamp()})
-        log.info("journey draft %s: %d steps in %.0fs", d["id"], len(steps), time.monotonic() - t0)
+                        {"status": "done", "steps": steps, "progress": None, "used_model": model, "updated_at": stamp()})
+        log.info("journey draft %s: %d steps in %.0fs with %s", d["id"], len(steps), time.monotonic() - t0, model)
     except Exception as e:
         reason = "took too long (4 min)" if isinstance(e, asyncio.TimeoutError) else \
             (str(e) if isinstance(e, ValueError) else f"{type(e).__name__}")

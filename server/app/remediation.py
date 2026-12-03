@@ -23,7 +23,7 @@ def now_iso():
     return datetime.now(timezone.utc).isoformat()
 
 
-async def ask_ai(site: dict, check: dict, result: dict, actions: dict, lang: str = "English") -> dict | None:
+async def ask_ai(site: dict, check: dict, result: dict, actions: dict, lang: str = "English", model: str | None = None) -> dict | None:
     if not config.ANTHROPIC_API_KEY or not actions:
         return None
     prompt = (
@@ -44,7 +44,7 @@ async def ask_ai(site: dict, check: dict, result: dict, actions: dict, lang: str
         async with httpx.AsyncClient(timeout=45) as c:
             r = await c.post("https://api.anthropic.com/v1/messages",
                              headers={"x-api-key": config.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01"},
-                             json={"model": config.AI_MODEL, "max_tokens": 200,
+                             json={"model": model or config.AI_MODEL_SMART, "max_tokens": 300,
                                    "messages": [{"role": "user", "content": prompt}]})
             r.raise_for_status()
             text = "".join(b.get("text", "") for b in r.json().get("content", []) if b.get("type") == "text")
