@@ -252,7 +252,9 @@
       "save": "Enregistrer la page de statut",
       "saved": "Enregistré.",
       "taken": "Cette adresse est déjà prise. Choisissez-en une autre.",
-      "badSlug": "Utilisez 3 à 40 lettres minuscules, chiffres ou tirets."
+      "badSlug": "Utilisez 3 à 40 lettres minuscules, chiffres ou tirets.",
+      "copy": "Copier",
+      "copied": "Copié"
     }
   }
 }

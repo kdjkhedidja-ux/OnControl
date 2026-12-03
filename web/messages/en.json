@@ -252,7 +252,9 @@
       "save": "Save status page",
       "saved": "Saved.",
       "taken": "This address is already used. Choose another.",
-      "badSlug": "Use 3 to 40 lowercase letters, digits or dashes."
+      "badSlug": "Use 3 to 40 lowercase letters, digits or dashes.",
+      "copy": "Copy",
+      "copied": "Copied"
     }
   }
 }

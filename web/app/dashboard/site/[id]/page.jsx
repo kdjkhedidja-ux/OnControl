@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { I18nProvider, LOCALES, useI18n } from "../../../../components/i18n";
 import { AppHeader, Button, Card, ConfirmProvider, Dot, Dropdown, Input, LangMenu, timeAgo, useConfirm, useSession } from "../../../../components/ui";
 import { API_URL, supabase } from "../../../../lib/supabase";
-import { IconAlertTriangle, IconApi, IconArrowLeft, IconBrowser, IconRoute, IconPhoto, IconCheck, IconCornerDownRight, IconHash, IconMail, IconMessage,
+import { IconAlertTriangle, IconApi, IconArrowLeft, IconBrowser, IconRoute, IconPhoto, IconCopy, IconCheck, IconCornerDownRight, IconHash, IconMail, IconMessage,
   IconMessageCircle, IconSend, IconSparkles, IconWebhook, IconX } from "@tabler/icons-react";
 
 const MODES = ["monitor", "approve", "auto"];
@@ -33,6 +33,28 @@ function Screenshot({ siteId, checkId, t }) {
 }
 
 const slugify = (x) => (x || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+
+/** The status page address as one button: a tap copies it, with a short confirmation. */
+function CopyLink({ url, t }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(url); } catch {
+      const el = document.createElement("textarea"); el.value = url; document.body.appendChild(el); el.select();
+      document.execCommand("copy"); el.remove();
+    }
+    setCopied(true); setTimeout(() => setCopied(false), 1800);
+  };
+  return (
+    <button type="button" onClick={copy} aria-label={t.app.statusPage.copy}
+      className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-start transition-colors ${copied ? "border-ok/50 bg-ok/10" : "border-line bg-white/[.03] hover:border-line-strong"}`}>
+      <span className="min-w-0 truncate font-mono text-xs text-muted" dir="ltr">{url}</span>
+      <span className={`inline-flex shrink-0 items-center gap-1.5 text-xs ${copied ? "text-ok" : "text-fg"}`}>
+        {copied ? <IconCheck size={15} stroke={2} aria-hidden="true" /> : <IconCopy size={15} stroke={1.7} aria-hidden="true" />}
+        {copied ? t.app.statusPage.copied : t.app.statusPage.copy}
+      </span>
+    </button>
+  );
+}
 
 /** Public status page settings: address, title and which checks visitors see (under friendly names). */
 function StatusCard({ site, checks, t, onSaved }) {
@@ -100,7 +122,7 @@ function StatusCard({ site, checks, t, onSaved }) {
         </div>
         {msg && <p className={`text-xs ${msg.bad ? "text-bad" : "text-ok"}`}>{msg.text}</p>}
         <Button type="submit" variant="ghost" disabled={busy} className="w-full">{s.save}</Button>
-        {f.enabled && <p className="break-all text-center font-mono text-[11px] text-faint" dir="ltr">{url}</p>}
+        {f.enabled && site.status_enabled && <CopyLink url={url} t={t} />}
       </form>
     </Card>
   );
