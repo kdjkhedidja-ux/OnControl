@@ -6,6 +6,7 @@ import json
 import logging
 import time
 from datetime import datetime, timezone
+from urllib.parse import urlencode
 
 import httpx
 from fastapi import APIRouter, Header, HTTPException, Request
@@ -46,11 +47,19 @@ def _flat(data: dict, prefix: str = "") -> list[tuple[str, str]]:
 async def stripe(method: str, path: str, data: dict | None = None) -> dict:
     if not config.STRIPE_SECRET_KEY:
         raise HTTPException(503, "billing not configured")
-    async with httpx.AsyncClient(timeout=30) as c:
-        r = await c.request(method, f"https://api.stripe.com/v1/{path}", auth=(config.STRIPE_SECRET_KEY, ""),
-                            data=_flat(data or {}) if method != "GET" else None,
-                            params=_flat(data or {}) if method == "GET" else None)
-    body = r.json()
+    pairs = _flat(data or {})
+    try:
+        async with httpx.AsyncClient(timeout=30) as c:
+            if method == "GET":
+                r = await c.get(f"https://api.stripe.com/v1/{path}", params=pairs, auth=(config.STRIPE_SECRET_KEY, ""))
+            else:  # Stripe wants form encoding; send it as bytes (httpx refuses a list of pairs as `data` in async mode)
+                r = await c.request(method, f"https://api.stripe.com/v1/{path}", content=urlencode(pairs).encode(),
+                                    headers={"Content-Type": "application/x-www-form-urlencoded"},
+                                    auth=(config.STRIPE_SECRET_KEY, ""))
+        body = r.json()
+    except (httpx.HTTPError, ValueError) as e:
+        log.warning("stripe %s %s failed: %s", method, path, type(e).__name__)
+        raise HTTPException(502, "payment provider error")
     if r.status_code >= 300:
         log.warning("stripe %s %s -> %s %s", method, path, r.status_code, body.get("error", {}).get("code"))
         raise HTTPException(502, "payment provider error")

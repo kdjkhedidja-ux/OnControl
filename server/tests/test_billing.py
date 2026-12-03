@@ -41,3 +41,22 @@ async def main():
     assert calls[0][2]["plan"] == "starter"
     print("billing ✔")
 asyncio.run(main())
+
+# The real HTTP call, through httpx's transport (this is where the production bug was)
+import httpx
+from urllib.parse import parse_qsl
+seen = []
+def handler(req):
+    seen.append((req.method, req.url.path, dict(parse_qsl(req.content.decode())) if req.content else dict(req.url.params), req.headers.get("authorization")))
+    return httpx.Response(200, json={"id": "cus_1", "url": "https://checkout.stripe.test/x"})
+orig = httpx.AsyncClient
+b.httpx.AsyncClient = lambda **k: orig(transport=httpx.MockTransport(handler), **k)
+config.STRIPE_SECRET_KEY = "sk_test_x"
+async def http():
+    await b.stripe("POST", "checkout/sessions", {"mode": "subscription", "line_items": [{"price": "price_p", "quantity": 1}], "subscription_data": {"metadata": {"user_id": "u1"}}})
+    await b.stripe("GET", "subscriptions/sub_1")
+    m, path, form, auth = seen[0]
+    assert m == "POST" and path == "/v1/checkout/sessions" and form["line_items[0][price]"] == "price_p" and form["subscription_data[metadata][user_id]"] == "u1" and auth.startswith("Basic ")
+    assert seen[1][0] == "GET" and seen[1][1] == "/v1/subscriptions/sub_1"
+    print("stripe http ✔")
+asyncio.run(http())
