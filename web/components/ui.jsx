@@ -3,8 +3,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { LOCALES, useI18n } from "./i18n";
-import { IconCheck } from "@tabler/icons-react";
-import { supabase } from "../lib/supabase";
+import { IconCheck, IconLogout, IconTrash, IconUser } from "@tabler/icons-react";
+import { API_URL, supabase } from "../lib/supabase";
 
 export function Logo({ href = "/" }) {
   return (
@@ -140,20 +140,95 @@ export function useSession() {
 }
 
 export function AppHeader() {
-  const { t } = useI18n();
-  const router = useRouter();
   return (
     <header className="border-b border-line">
       <div className="mx-auto flex max-w-[1180px] items-center justify-between gap-3 px-4 py-4 sm:px-5">
         <Logo href="/dashboard" />
         <div className="flex items-center gap-3">
           <LangSwitch />
-          <Button variant="ghost" onClick={async () => { await supabase().auth.signOut(); router.replace("/login"); }}>
-            {t.app.signout}
-          </Button>
+          <ProfileMenu />
         </div>
       </div>
     </header>
+  );
+}
+
+/** Profile pill: who is signed in, their plan, sign out and account deletion (after a warning). */
+export function ProfileMenu() {
+  const { t } = useI18n();
+  const a = t.app.account;
+  const router = useRouter();
+  const confirm = useConfirm();
+  const [open, setOpen] = useState(false);
+  const [user, setUser] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const ref = useRef(null);
+  const btn = useRef(null);
+  useEffect(() => { supabase().auth.getSession().then(({ data }) => setUser(data.session?.user || null)); }, []);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === "Escape") { setOpen(false); btn.current?.focus(); } };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  const email = user?.email || "";
+  const name = user?.user_metadata?.full_name || email.split("@")[0] || "";
+
+  const signOut = async () => { await supabase().auth.signOut(); router.replace("/login"); };
+  const remove = async () => {
+    setOpen(false);
+    const ok = confirm ? await confirm(a.warning, { detail: email, danger: true, confirmLabel: a.confirm }) : window.confirm(a.warning);
+    if (!ok) return;
+    setBusy(true);
+    try {
+      const { data } = await supabase().auth.getSession();
+      const r = await fetch(`${API_URL}/account/delete`, {
+        method: "POST", headers: { Authorization: `Bearer ${data.session.access_token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm_email: email }) });
+      if (!r.ok) throw new Error();
+      await supabase().auth.signOut().catch(() => {});
+      window.location.href = "/?account=deleted";
+    } catch {
+      setBusy(false);
+      if (confirm) await confirm(a.failed, { confirmLabel: "OK" }); else window.alert(a.failed);
+    }
+  };
+
+  return (
+    <div ref={ref} className="relative">
+      <button ref={btn} type="button" aria-haspopup="menu" aria-expanded={open} aria-label={t.app.profile} disabled={busy}
+        onClick={() => setOpen((o) => !o)}
+        className={`inline-flex items-center gap-2 rounded-full border border-line-strong px-4 py-2 text-sm font-medium transition-colors hover:bg-white hover:text-black disabled:opacity-50 ${open ? "bg-white text-black" : ""}`}>
+        <IconUser size={16} stroke={1.7} aria-hidden="true" />
+        <span className="hidden sm:inline">{busy ? a.deleting : t.app.profile}</span>
+      </button>
+      {open && (
+        <div role="menu" className="absolute end-0 top-full z-50 mt-2 w-[260px] rounded-2xl border border-line-strong bg-[#0c0c0e] p-1 shadow-[0_12px_40px_rgb(0_0_0/.6)]">
+          <div className="flex items-center gap-3 px-3 py-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-sm font-medium uppercase">{name.slice(0, 1)}</span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">{name}</p>
+              <p className="truncate text-xs text-faint" dir="ltr">{email}</p>
+            </div>
+          </div>
+          <div className="mx-3 mb-2 flex items-center justify-between rounded-xl border border-line px-3 py-2 text-xs">
+            <span className="text-faint">{t.app.plan}</span>
+            <span className="rounded-full bg-white/10 px-2 py-0.5 font-medium">{t.app.planFree}</span>
+          </div>
+          <div className="my-1 h-px bg-line" />
+          <button type="button" role="menuitem" onClick={signOut}
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-start text-sm text-muted transition-colors hover:bg-white/10 hover:text-fg">
+            <IconLogout size={18} stroke={1.6} className="rtl:rotate-180" aria-hidden="true" />{t.app.signout}
+          </button>
+          <button type="button" role="menuitem" onClick={remove}
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-start text-sm text-bad transition-colors hover:bg-bad/10">
+            <IconTrash size={18} stroke={1.6} aria-hidden="true" />{a.delete}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 

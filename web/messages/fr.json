@@ -205,12 +205,15 @@
     "journeyPartial": "les étapes qui ont réussi sont ci-dessous ; vous pouvez les enregistrer telles quelles.",
     "account": {
       "delete": "Supprimer mon compte",
-      "warning": "Cela supprime définitivement votre compte et tous vos sites, tests, résultats, incidents, captures et canaux d’alerte. Les agents installés cessent de fonctionner. Impossible d’annuler.",
+      "warning": "Supprimer définitivement votre compte ? Tous vos sites, tests, résultats, incidents, captures et canaux d’alerte seront effacés et les agents installés cesseront de fonctionner. Impossible d’annuler.",
       "typeEmail": "Pour confirmer, saisissez votre email :",
       "confirm": "Supprimer définitivement",
       "deleting": "Suppression…",
       "failed": "Impossible de supprimer le compte. Réessayez ou écrivez à support@oncontrol.app.",
       "deleted": "Votre compte et toutes ses données ont été supprimés."
-    }
+    },
+    "profile": "Profil",
+    "plan": "Offre",
+    "planFree": "Gratuit · accès anticipé"
   }
 }
