@@ -4,6 +4,7 @@
 #   oc-demo break php|db|page|slow|disk
 #   oc-demo restore          (puts the site files back; also an OnControl repair action)
 #   oc-demo fix              (repairs everything by hand, if you do not want to wait for OnControl)
+#   oc-demo cycle            (live demo: break the next scenario; a safety fix runs 8 minutes later)
 set -euo pipefail
 SITE=/var/www/oncontrol-demo
 STATE=/var/lib/oncontrol-demo
@@ -42,5 +43,15 @@ case "${1:-status}" in
     systemctl start "$PHPFPM" mariadb
     cp "$SITE/.pristine/index.php" "$SITE/index.php"; rm -f "$STATE/slow" "$FILL"
     echo "everything repaired"; status ;;
-  *) sed -n '2,7p' "$0"; exit 1 ;;
+  cycle)
+    # Live demo on oncontrol.app/demo: one scenario per run (timer every 12 min). OnControl should detect,
+    # alert and repair within a few minutes; if it has not, the safety fix below puts the store back anyway.
+    "$0" fix >/dev/null 2>&1 || true
+    scenarios=(php db disk)
+    n=$(( $(cat "$STATE/next" 2>/dev/null || echo 0) % ${#scenarios[@]} ))
+    echo $(( n + 1 )) > "$STATE/next"
+    "$0" break "${scenarios[$n]}"
+    systemd-run --quiet --on-active=480 --unit="oncontrol-demo-safety-$(date +%s)" /usr/local/bin/oc-demo fix >/dev/null 2>&1 || true
+    ;;
+  *) sed -n '2,8p' "$0"; exit 1 ;;
 esac

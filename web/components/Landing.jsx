@@ -1,47 +1,19 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { useInteractive } from "./Motion";
 import { I18nProvider, useI18n } from "./i18n";
 import { LangSwitch } from "./ui";
 import { SiteFooter } from "./Shell";
-import { IconApi, IconArrowRight, IconBrowser, IconPlayerPlayFilled, IconServer2, IconSparkles, IconX } from "@tabler/icons-react";
+import { IconApi, IconArrowRight, IconBrowser, IconServer2, IconSparkles } from "@tabler/icons-react";
 
-// 53-second product tour (real app, demo data). Portrait cut for phones, 16:9 for everything else.
 function DemoButton({ t }) {
-  const [src, setSrc] = useState(null);
-  const open = () => {
-    const tall = window.matchMedia("(max-width: 640px) and (orientation: portrait)").matches;
-    setSrc(tall ? "mobile" : "desktop");
-  };
-  useEffect(() => {
-    if (!src) return;
-    const onKey = (e) => e.key === "Escape" && setSrc(null);
-    document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
-  }, [src]);
+  // The live demo: a real monitored server that breaks and gets repaired every few minutes (/demo).
   return (
-    <>
-      <button type="button" onClick={open} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg">
-        <IconPlayerPlayFilled size={13} aria-hidden="true" />{t.hero.demo}<IconArrowRight size={15} stroke={1.8} className="rtl:rotate-180" aria-hidden="true" />
-      </button>
-      {src && createPortal(
-        <div role="dialog" aria-modal="true" aria-label={t.hero.demo} onClick={() => setSrc(null)}
-          className="fixed inset-0 z-[100] grid place-items-center bg-black/85 p-4 backdrop-blur-sm sm:p-8">
-          <div className="relative w-full" style={{ maxWidth: src === "mobile" ? "min(420px, calc((100dvh - 6rem) * 9 / 16))" : "min(1100px, calc((100dvh - 6rem) * 16 / 9))" }}
-            onClick={(e) => e.stopPropagation()}>
-            <button type="button" autoFocus onClick={() => setSrc(null)} aria-label={t.hero.close}
-              className="absolute -top-11 end-0 grid h-9 w-9 place-items-center rounded-full border border-line-strong bg-black/60 text-fg hover:bg-white hover:text-black">
-              <IconX size={18} stroke={1.8} aria-hidden="true" />
-            </button>
-            <video key={src} className="w-full rounded-2xl border border-line-strong bg-black shadow-2xl" controls autoPlay playsInline preload="auto"
-              poster={`/demo/poster-${src}.jpg`} src={`/demo/oncontrol-demo-${src}.mp4`} />
-          </div>
-        </div>,
-        document.body
-      )}
-    </>
+    <Link href="/demo" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg">
+      <span className="relative flex h-2 w-2" aria-hidden="true"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" /></span>
+      {t.hero.demo}<IconArrowRight size={15} stroke={1.8} className="rtl:rotate-180" aria-hidden="true" />
+    </Link>
   );
 }
 
