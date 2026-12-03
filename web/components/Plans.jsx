@@ -7,7 +7,7 @@ export const PLAN_TEXT = {
   en: {
     names: { free: "Free", starter: "Starter", pro: "Pro", business: "Business" },
     blurb: { free: "To try OnControl on one site", starter: "For a freelancer or a small shop", pro: "For a growing product", business: "For agencies and several products" },
-    perMonth: "/ month", vat: "excl. VAT", popular: "Most popular",
+    perMonth: "/ month", vat: "VAT incl.", popular: "Most popular",
     sites: (n) => `${n} site${n > 1 ? "s" : ""}`, http: (n) => `${n} page, API or SSL checks`,
     interval: (s) => `Every ${s >= 300 ? "5 minutes" : "minute"}`, browser: (n) => `${n} real-browser check${n > 1 ? "s" : ""}`,
     journeys: (n) => (n ? `${n} user journeys, AI-recorded and self-healing` : "No user journeys"),
@@ -16,7 +16,7 @@ export const PLAN_TEXT = {
   fr: {
     names: { free: "Gratuit", starter: "Starter", pro: "Pro", business: "Business" },
     blurb: { free: "Pour essayer OnControl sur un site", starter: "Pour un indépendant ou une petite boutique", pro: "Pour un produit qui grandit", business: "Pour les agences et plusieurs produits" },
-    perMonth: "/ mois", vat: "HT", popular: "Le plus choisi",
+    perMonth: "/ mois", vat: "TTC", popular: "Le plus choisi",
     sites: (n) => `${n} site${n > 1 ? "s" : ""}`, http: (n) => `${n} tests de page, d’API ou SSL`,
     interval: (s) => `Toutes les ${s >= 300 ? "5 minutes" : "minutes"}`, browser: (n) => `${n} test${n > 1 ? "s" : ""} en vrai navigateur`,
     journeys: (n) => (n ? `${n} parcours utilisateur, enregistrés et réparés par l’IA` : "Pas de parcours utilisateur"),
@@ -25,7 +25,7 @@ export const PLAN_TEXT = {
   ar: {
     names: { free: "مجانية", starter: "Starter", pro: "Pro", business: "Business" },
     blurb: { free: "لتجربة OnControl على موقع واحد", starter: "للمستقل أو المتجر الصغير", pro: "لمنتج في طور النمو", business: "للوكالات وعدة منتجات" },
-    perMonth: "/ شهرياً", vat: "دون ضريبة", popular: "الأكثر اختياراً",
+    perMonth: "/ شهرياً", vat: "شامل الضريبة", popular: "الأكثر اختياراً",
     sites: (n) => (n > 1 ? `${n} مواقع` : "موقع واحد"), http: (n) => `${n} فحصاً للصفحات وواجهات API وSSL`,
     interval: (s) => (s >= 300 ? "كل 5 دقائق" : "كل دقيقة"), browser: (n) => `${n} فحص بمتصفح حقيقي`,
     journeys: (n) => (n ? `${n} رحلة مستخدم يسجّلها ويصلحها الذكاء الاصطناعي` : "بدون رحلات مستخدم"),

@@ -7,9 +7,9 @@ import { SiteFooter, SiteNav } from "./Shell";
 import { supabase } from "../lib/supabase";
 
 const COPY = {
-  en: { title: "Simple monthly plans", lead: "Start free. Upgrade when you need more sites, faster checks or AI repair. Cancel anytime; the month you paid can be refunded within the legal period.", start: "Start free", choose: "Choose", faq: "Prices exclude VAT. Payments are handled by Stripe." },
-  fr: { title: "Des offres mensuelles simples", lead: "Commencez gratuitement. Passez à l’offre supérieure quand il vous faut plus de sites, des tests plus fréquents ou la réparation par l’IA. Résiliable à tout moment ; le mois payé est remboursable dans le délai légal.", start: "Commencer gratuitement", choose: "Choisir", faq: "Prix hors TVA. Les paiements sont gérés par Stripe." },
-  ar: { title: "خطط شهرية بسيطة", lead: "ابدأ مجاناً، وانتقل إلى خطة أعلى عندما تحتاج مواقع أكثر أو فحوصات أسرع أو الإصلاح بالذكاء الاصطناعي. يمكنك الإلغاء في أي وقت، ويمكن استرجاع مبلغ الشهر المدفوع خلال المدة القانونية.", start: "ابدأ مجاناً", choose: "اختر", faq: "الأسعار دون ضريبة القيمة المضافة. تتم المدفوعات عبر Stripe." },
+  en: { title: "Simple monthly plans", lead: "Start free. Upgrade when you need more sites, faster checks or AI repair. Cancel anytime; the month you paid can be refunded within the legal period.", start: "Start free", choose: "Choose", faq: "Prices include VAT: you pay exactly the amount shown. Payments and VAT are handled by Stripe." },
+  fr: { title: "Des offres mensuelles simples", lead: "Commencez gratuitement. Passez à l’offre supérieure quand il vous faut plus de sites, des tests plus fréquents ou la réparation par l’IA. Résiliable à tout moment ; le mois payé est remboursable dans le délai légal.", start: "Commencer gratuitement", choose: "Choisir", faq: "Prix TTC : vous payez exactement le montant affiché. Les paiements et la TVA sont gérés par Stripe." },
+  ar: { title: "خطط شهرية بسيطة", lead: "ابدأ مجاناً، وانتقل إلى خطة أعلى عندما تحتاج مواقع أكثر أو فحوصات أسرع أو الإصلاح بالذكاء الاصطناعي. يمكنك الإلغاء في أي وقت، ويمكن استرجاع مبلغ الشهر المدفوع خلال المدة القانونية.", start: "ابدأ مجاناً", choose: "اختر", faq: "الأسعار شاملة الضريبة: تدفع المبلغ المعروض بالضبط. يتولى Stripe المدفوعات والضريبة." },
 };
 
 function Inner() {
