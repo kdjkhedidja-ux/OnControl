@@ -12,6 +12,26 @@ export function useInteractive() {
       card.style.setProperty("--my", `${e.clientY - r.top}px`);
     };
     document.addEventListener("pointermove", move, { passive: true });
+    // Edge light: its position on each card's border follows the card through the screen while you scroll
+    let raf = 0, idle = 0;
+    const place = () => {
+      raf = 0;
+      const vh = window.innerHeight;
+      document.querySelectorAll(".edge-ring").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > vh) return;
+        const t = Math.min(1, Math.max(0, (vh - r.top) / (vh + r.height)));
+        el.style.setProperty("--sy", `${(t * 100).toFixed(1)}%`);
+      });
+    };
+    const onScroll = () => {
+      document.documentElement.classList.add("is-scrolling");
+      clearTimeout(idle);
+      idle = setTimeout(() => document.documentElement.classList.remove("is-scrolling"), 450);
+      if (!raf) raf = requestAnimationFrame(place);
+    };
+    place();
+    window.addEventListener("scroll", onScroll, { passive: true });
     const io = "IntersectionObserver" in window
       ? new IntersectionObserver((es) => es.forEach((x) => x.isIntersecting && (x.target.classList.add("in"), io.unobserve(x.target))),
         { rootMargin: "0px 0px -8% 0px" })
@@ -20,7 +40,10 @@ export function useInteractive() {
     watch();
     const mo = new MutationObserver(watch);
     mo.observe(document.body, { childList: true, subtree: true });
-    return () => { document.removeEventListener("pointermove", move); io?.disconnect(); mo.disconnect(); };
+    return () => {
+      document.removeEventListener("pointermove", move); window.removeEventListener("scroll", onScroll);
+      clearTimeout(idle); cancelAnimationFrame(raf); io?.disconnect(); mo.disconnect();
+    };
   }, []);
 }
 

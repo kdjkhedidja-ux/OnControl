@@ -114,7 +114,7 @@ export function LegalPage({ doc }) {
         <div className="mt-10 lg:grid lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-12">
           <nav aria-label={n.contents} className="mb-8 lg:mb-0">
             <div className="edge-soft relative rounded-2xl border border-line p-4 lg:sticky lg:top-6 lg:border-0 lg:p-0">
-              <span className="edge edge-s lg:hidden" aria-hidden="true" /><span className="edge edge-e lg:hidden" aria-hidden="true" />
+              <span className="edge-ring lg:hidden" aria-hidden="true" />
               <p className="mb-3 text-xs uppercase tracking-wider text-faint">{n.contents}</p>
               <ol className="grid gap-0.5 text-sm sm:grid-cols-2 lg:grid-cols-1 lg:border-s lg:border-line">
                 {doc.sections.map((s, i) => (
@@ -130,8 +130,8 @@ export function LegalPage({ doc }) {
           </nav>
           <div className="grid gap-4">
             {doc.sections.map((s, i) => (
-              <section key={i} id={`s${i + 1}`} style={{ "--d": `${(i % 4) * 1.4}s` }} className="reveal icard edge-soft relative scroll-mt-6 rounded-2xl border border-line bg-white/[.015] p-5 md:p-7">
-                <span className="edge edge-s" aria-hidden="true" /><span className="edge edge-e" aria-hidden="true" />
+              <section key={i} id={`s${i + 1}`} className="reveal icard edge-soft relative scroll-mt-6 rounded-2xl border border-line bg-white/[.015] p-5 md:p-7">
+                <span className="edge-ring" aria-hidden="true" />
                 <h2 className="flex items-baseline gap-3 text-lg font-medium">
                   <span className="font-mono text-xs text-faint">{String(i + 1).padStart(2, "0")}</span>
                   <span>{s.h}</span>

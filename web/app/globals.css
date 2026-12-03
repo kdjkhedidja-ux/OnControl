@@ -122,16 +122,12 @@ body { background: var(--color-ink); color: var(--color-fg); font-family: var(--
   .wire .pkt { display: none; }
 }
 
-/* ---------- Edge shimmer: a faint light sliding along a card's two side edges ---------- */
-.edge { position: absolute; top: 0; bottom: 0; width: 1px; pointer-events: none; overflow: hidden; border-radius: 999px; }
-.edge-s { inset-inline-start: -1px; }
-.edge-e { inset-inline-end: -1px; }
-.edge::after { content: ""; position: absolute; inset-inline: 0; height: 45%; top: -45%;
-  background: linear-gradient(to bottom, transparent, rgb(255 255 255 / .75), transparent);
-  filter: drop-shadow(0 0 3px rgb(255 255 255 / .5)); opacity: 0;
-  animation: edge-slide 4.8s ease-in-out infinite; animation-delay: var(--d, 0s); }
-@keyframes edge-slide {
-  0% { top: -45%; opacity: 0 } 10% { opacity: var(--edge-o, .9) } 45% { top: 100%; opacity: var(--edge-o, .9) } 50%, 100% { top: 100%; opacity: 0 }
-}
-.edge-soft .edge::after { --edge-o: .32; animation-duration: 6.5s; filter: none; }
-@media (prefers-reduced-motion: reduce) { .edge::after { animation: none; } }
+/* ---------- Edge light: follows the card's own border (corners included) and moves with scrolling ---------- */
+.edge-ring { position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+  background:
+    radial-gradient(34px 48px at 0 var(--sy, 50%), rgb(255 255 255 / .9), transparent 75%),
+    radial-gradient(34px 48px at 100% var(--sy, 50%), rgb(255 255 255 / .9), transparent 75%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: 0; transition: opacity .6s ease; }
+html.is-scrolling .edge-ring { opacity: .75; transition-duration: .25s; }
+html.is-scrolling .edge-soft .edge-ring, html.is-scrolling .edge-ring.soft { opacity: .3; }

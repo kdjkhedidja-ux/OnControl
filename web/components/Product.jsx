@@ -96,8 +96,8 @@ function Steps({ items, cols, bp = "lg" }) {
     <ol className={`grid gap-3 ${cols}`}>
       {items.map((s, i) => (
         <li key={i} className="relative">
-          <div className={`icard h-full rounded-2xl border border-line bg-ink p-4 ${b.card}`} style={{ "--d": `${i * 0.8}s` }}>
-            <span className="edge edge-s" aria-hidden="true" /><span className="edge edge-e" aria-hidden="true" />
+          <div className={`icard h-full rounded-2xl border border-line bg-ink p-4 ${b.card}`}>
+            <span className="edge-ring" aria-hidden="true" />
             <span className={`z-10 flex h-7 w-7 items-center justify-center rounded-full border border-line-strong bg-ink font-mono text-xs ${b.dot}`}>{i + 1}</span>
             <p className={`text-sm font-medium ${b.head}`}>{s.h}</p>
             <p className="mt-1.5 text-xs leading-relaxed text-muted">{s.p}</p>
