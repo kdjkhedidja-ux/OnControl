@@ -71,12 +71,13 @@ class EnrollIn(BaseModel):
 
 @router.post("/agent/enroll")
 async def enroll(body: EnrollIn):
-    rows = await db.select("agent_enrollments", {"token_hash": f"eq.{sha(body.token)}", "used_at": "is.null",
-                                                 "expires_at": f"gt.{now_iso()}", "select": "id,site_id"})
+    # One atomic UPDATE ... WHERE used_at IS NULL: of two simultaneous requests with the same token,
+    # the database lets exactly one change the row; the other gets nothing back and is refused.
+    rows = await db.update("agent_enrollments", {"token_hash": f"eq.{sha(body.token)}", "used_at": "is.null",
+                                                 "expires_at": f"gt.{now_iso()}"}, {"used_at": now_iso()})
     if not rows:
         raise HTTPException(401, "token invalid, used or expired")
     enr = rows[0]
-    await db.update("agent_enrollments", {"id": f"eq.{enr['id']}"}, {"used_at": now_iso()})
     agent = (await db.insert("agents", {"site_id": enr["site_id"], "hostname": body.hostname,
                                         "version": body.version, "status": "online",
                                         "last_seen_at": now_iso()}))[0]

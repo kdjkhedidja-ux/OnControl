@@ -18,7 +18,7 @@ agent_src = open("agent_dist/oncontrol_agent.py").read().replace("time.sleep(60)
 os.makedirs("/opt/oncontrol", exist_ok=True); open("/opt/oncontrol/oncontrol_agent.py", "w").write(agent_src)
 sh("rm -f /etc/oncontrol/actions.json /var/lib/oncontrol/done.json")
 r = sh(f"python3 /opt/oncontrol/oncontrol_agent.py enroll http://127.0.0.1:8812 {tok}"); assert r.returncode == 0, r.stderr
-part = install[install.index('RUN_AS=root'):install.index('cat >/etc/systemd')]
+part = install[install.index('echo "→ Creating the unprivileged'):install.index('cat >/etc/systemd')]
 r = sh("set -e\n" + part + '\necho "RUN_AS=$RUN_AS"'); assert "RUN_AS=oncontrol" in r.stdout, r.stdout + r.stderr
 marker = tempfile.mktemp(prefix="oc-ran-")
 json.dump({"whoami_to_file": f"id -u > {marker}"}, open("/etc/oncontrol/actions.json", "w")); os.chmod("/etc/oncontrol/actions.json", 0o644)
@@ -38,4 +38,12 @@ assert open(marker).read().strip() == "0", "the allowlisted action itself runs a
 os.chmod("/etc/oncontrol/actions.json", 0o664)
 assert as_agent("sudo -n /usr/local/lib/oncontrol/run-action whoami_to_file").returncode != 0
 os.chmod("/etc/oncontrol/actions.json", 0o644)
-print("agent runs unprivileged; only allowlisted actions reach root ✔")
+# without sudo the installer stops before enrolling or installing anything (no root fallback)
+head = install[:install.index('echo "→ Installing OnControl agent')]
+nobin = tempfile.mkdtemp()
+for tool in ["python3", "systemctl", "sha256sum", "id"]:
+    p = subprocess.run(["bash", "-c", f"command -v {tool}"], capture_output=True, text=True).stdout.strip()
+    if p: os.symlink(p, f"{nobin}/{tool}")
+r = subprocess.run(["/bin/bash", "-s", "tok123"], input=head + "\necho REACHED", capture_output=True, text=True, env={"PATH": nobin})
+assert r.returncode == 1 and "sudo is required" in r.stdout and "REACHED" not in r.stdout, (r.stdout, r.stderr)
+print("agent runs unprivileged; only allowlisted actions reach root; no sudo -> no install ✔")
