@@ -61,6 +61,8 @@ RULES = (
     "or a CSS selector like input[type=password]. Use only names that appear on the current page. "
     "Use credentials only if the owner wrote them in the journey. "
     "When the goal is reached, first add an expect_text or expect_url step that proves it, then reply done. "
+    "Expectations must stay true tomorrow: never expect dates, times, counters, prices that change, or the user's own "
+    "data; prefer stable headings, labels or URL parts. "
     "If the goal is impossible on this site, reply impossible with a short reason. "
     "Reply with JSON only, one of: {\"step\": {...}} | {\"done\": true} | {\"impossible\": \"reason\"}"
 )

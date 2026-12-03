@@ -26,6 +26,8 @@ RULES = (
     "Only propose an element that clearly does the same job for a visitor. Never propose something that would "
     "hide a real failure (for example an error message, a different product, or a 'contact support' link). "
     "Keep the same action type; for fill keep the same value. Use only names listed on the current page. "
+    "If the old step expected a date, time, counter or other value that naturally changes (e.g. yesterday's date), "
+    "replace it with stable text on the page that proves the same thing (a heading, a label), never with today's value. "
     'Reply with JSON only: {"step": {...}, "reason": "short"} or {"none": "short reason"}'
 )
 
