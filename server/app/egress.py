@@ -148,3 +148,41 @@ async def launch_filtered(pw, **kw):
     browser = await pw.chromium.launch(proxy={"server": f"http://127.0.0.1:{port}"}, args=args, **kw)
     log.info("browser egress filter on 127.0.0.1:%d", port)
     return browser, proxy
+
+
+# ---------- Server-side HTTP (API/page checks, journey outline, webhooks) ----------
+import httpx  # noqa: E402
+
+
+class PublicOnlyTransport(httpx.AsyncHTTPTransport):
+    """httpx transport that only reaches public addresses.
+
+    Every request — including each hop of a redirect, since httpx sends each hop through the transport —
+    is resolved here, refused if any address is not public, then sent to the exact address that was checked
+    (the Host header and TLS name stay the original host, so certificates are still verified for it).
+    """
+
+    def __init__(self, *a, resolver=None, **kw):
+        super().__init__(*a, **kw)
+        self.resolver = resolver or resolve_public
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        if request.url.scheme not in ("http", "https"):
+            raise httpx.UnsupportedProtocol(f"blocked: scheme {request.url.scheme}", request=request)
+        host = request.url.host
+        port = request.url.port or (443 if request.url.scheme == "https" else 80)
+        ip, why = await self.resolver(host, port)
+        if not ip:
+            raise httpx.ConnectError(f"Blocked: {why} ({host})", request=request)
+        if ip != host:
+            request.url = request.url.copy_with(host=ip)
+            if request.url.scheme == "https":
+                request.extensions = {**request.extensions, "sni_hostname": host}
+        return await super().handle_async_request(request)
+
+
+def public_client(**kw) -> httpx.AsyncClient:
+    """An httpx client that can only talk to the public internet."""
+    resolver = kw.pop("resolver", None)
+    verify = kw.pop("verify", True)
+    return httpx.AsyncClient(transport=PublicOnlyTransport(resolver=resolver, verify=verify), **kw)

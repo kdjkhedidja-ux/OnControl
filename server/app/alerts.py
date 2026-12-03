@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from . import config, db
+from . import config, db, egress
 
 log = logging.getLogger("oncontrol.alerts")
 
@@ -56,7 +56,8 @@ def safe_public_url(url: str, allowed_hosts: tuple[str, ...] | None = None) -> b
 
 
 async def _post(url: str, **kw):
-    async with httpx.AsyncClient(timeout=15) as c:
+    # webhook URLs come from customers: public addresses only, checked at connect time (no DNS rebinding)
+    async with egress.public_client(timeout=15) as c:
         r = await c.post(url, **kw)
         r.raise_for_status()
         return r

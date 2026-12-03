@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 
-from . import checks, config, db, incidents
+from . import checks, config, db, egress, incidents
 
 log = logging.getLogger("oncontrol.scheduler")
 
@@ -27,7 +27,7 @@ async def run_due_checks():
     if not due:
         return
     sem = asyncio.Semaphore(config.MAX_CONCURRENCY)
-    async with httpx.AsyncClient(headers={"User-Agent": checks.UA}) as http:
+    async with egress.public_client(headers={"User-Agent": checks.UA}) as http:  # customer URLs: public addresses only
         async def one(c):
             async with sem:
                 try:

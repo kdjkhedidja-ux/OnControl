@@ -62,6 +62,13 @@ class H(BaseHTTPRequestHandler):
         self.send_response(code); self.end_headers(); self.wfile.write(b"<title>Shop</title>")
     def log_message(self, *a): pass
 srv = HTTPServer(("127.0.0.1", 8799), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+# This local server plays the customer's public site: only 127.0.0.1:8799 is let through, every other
+# internal address keeps being refused (see test_server_ssrf.py for the real rules).
+from app import egress
+_real_resolve = egress.resolve_public
+async def _test_resolve(host, port):
+    return ("127.0.0.1", "") if (host, port) == ("127.0.0.1", 8799) else await _real_resolve(host, port)
+egress.resolve_public = _test_resolve
 
 S["sites"].append({"id": "site-1", "owner_id": "user-1", "name": "Shop", "url": "http://127.0.0.1:8799"})
 S["checks"] += [

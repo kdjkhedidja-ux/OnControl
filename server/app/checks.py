@@ -56,9 +56,9 @@ async def check_page(cfg: dict, http: httpx.AsyncClient) -> dict:
             "data": {"title": title.group(1).strip()[:120] if title else None, "bytes": len(r.content)}}
 
 
-def _ssl_days(host: str, port: int) -> int:
+def _ssl_days(host: str, port: int, ip: str) -> int:
     ctx = ssl.create_default_context()
-    with socket.create_connection((host, port), timeout=10) as s:
+    with socket.create_connection((ip, port), timeout=10) as s:  # the address that was checked
         with ctx.wrap_socket(s, server_hostname=host) as ss:
             cert = ss.getpeercert()
     exp = datetime.strptime(cert["notAfter"], "%b %d %H:%M:%S %Y %Z").replace(tzinfo=timezone.utc)
@@ -66,9 +66,13 @@ def _ssl_days(host: str, port: int) -> int:
 
 
 async def check_ssl(cfg: dict, http=None) -> dict:
-    host = cfg["host"]
+    host, port = cfg["host"], cfg.get("port", 443)
+    from .egress import resolve_public
+    ip, why = await resolve_public(host, port)
+    if not ip:
+        return {"ok": False, "detail": f"Blocked: {why} ({host})"}
     try:
-        days = await asyncio.to_thread(_ssl_days, host, cfg.get("port", 443))
+        days = await asyncio.to_thread(_ssl_days, host, port, ip)
     except Exception as e:
         return {"ok": False, "detail": f"{type(e).__name__}: {e}"[:300]}
     min_days = cfg.get("min_days_left", 14)

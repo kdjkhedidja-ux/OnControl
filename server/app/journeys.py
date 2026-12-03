@@ -21,7 +21,7 @@ import httpx
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
 
-from . import config, db
+from . import config, db, egress
 from . import redact
 from .agents import require_user
 
@@ -151,8 +151,9 @@ async def page_outline(url: str) -> str:
     if not _public(urlparse(url).hostname):
         return ""
     try:
-        async with httpx.AsyncClient(timeout=15, follow_redirects=True,
-                                     headers={"User-Agent": "OnControlBot/0.1"}) as c:
+        # each redirect hop is re-checked and the connection goes to the checked address (no SSRF, no DNS rebinding)
+        async with egress.public_client(timeout=15, follow_redirects=True, max_redirects=5,
+                                        headers={"User-Agent": "OnControlBot/0.1"}) as c:
             r = await c.get(url)
         p = _Outline()
         p.feed(r.text[:400_000])
