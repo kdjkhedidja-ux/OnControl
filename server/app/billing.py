@@ -174,6 +174,7 @@ async def apply_subscription(sub: dict):
     new_plan = plan if (plan and status in ACTIVE) else "free"
     await db.update("profiles", {"id": f"eq.{uid}"}, {
         "plan": new_plan, "plan_status": status, "plan_renews_at": _period_end(sub) if new_plan != "free" else None,
+        "plan_cancels_at_period_end": bool(sub.get("cancel_at_period_end") or sub.get("cancel_at")) and new_plan != "free",
         "stripe_customer_id": sub.get("customer"),
         "stripe_subscription_id": sub.get("id") if new_plan != "free" else None,
     })

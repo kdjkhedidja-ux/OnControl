@@ -279,7 +279,8 @@
       "journeys": "User journeys",
       "legal": "Monthly subscription billed by Stripe, prices excluding VAT. Cancel anytime in Manage subscription: your plan stays active until the end of the paid month. Refund of the paid month within the legal period (14 days for EU consumers). When you move to a smaller plan, nothing is deleted: checks above the new limits are paused.",
       "details": "Technical details",
-      "network": "Network error"
+      "network": "Network error",
+      "ends": "Cancelled — active until"
     },
     "limits": {
       "sites": "Your plan allows {n} site(s).",

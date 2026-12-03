@@ -22,7 +22,7 @@ function Billing() {
   const load = useCallback(async () => {
     const sb = supabase();
     const [prof, limits, sites, checks] = await Promise.all([
-      sb.from("profiles").select("plan,plan_status,plan_renews_at,stripe_customer_id").eq("id", session.user.id).single(),
+      sb.from("profiles").select("plan,plan_status,plan_renews_at,plan_cancels_at_period_end,stripe_customer_id").eq("id", session.user.id).single(),
       sb.from("plan_limits").select("*").order("sort"),
       sb.from("sites").select("id"),
       sb.from("checks").select("kind,config,enabled"),
@@ -94,7 +94,7 @@ function Billing() {
                 <p className="text-2xl font-medium">{names[plan]}</p>
                 <p className="mt-1 text-xs text-muted">
                   {comp ? b.comp : d.prof?.plan_status === "past_due" ? b.pastDue
-                    : d.prof?.plan_renews_at ? `${b.renews} ${new Date(d.prof.plan_renews_at).toLocaleDateString(locale)}` : b.freeNote}
+                    : d.prof?.plan_renews_at ? `${d.prof.plan_cancels_at_period_end ? b.ends : b.renews} ${new Date(d.prof.plan_renews_at).toLocaleDateString(locale)}` : b.freeNote}
                 </p>
               </div>
               {d.prof?.stripe_customer_id && !comp && (

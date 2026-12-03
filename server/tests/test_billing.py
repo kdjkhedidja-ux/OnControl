@@ -32,6 +32,9 @@ def sub(price, status):
 async def main():
     await b.apply_subscription(sub("price_p", "active"))
     assert calls[0][2]["plan"] == "pro" and calls[0][2]["stripe_subscription_id"] == "sub_1" and calls[1] == ("rpc", "apply_plan_limits", {"p_user": "u1"})
+    assert calls[0][2]["plan_cancels_at_period_end"] is False
+    calls.clear(); s2 = sub("price_p", "active"); s2["cancel_at_period_end"] = True; await b.apply_subscription(s2)
+    assert calls[0][2]["plan"] == "pro" and calls[0][2]["plan_cancels_at_period_end"] is True   # still Pro until the end
     calls.clear(); await b.apply_subscription(sub("price_b", "past_due"))
     assert calls[0][2]["plan"] == "business"                  # card being retried: keep the plan
     calls.clear(); await b.apply_subscription(sub("price_b", "canceled"))
