@@ -11,7 +11,10 @@ set -euo pipefail
 API="https://api.oncontrol.app"
 TOKEN="${1:-}"
 # BEGIN TRUSTED KEY (written by tools/sign_installer.py — the private key never leaves the owner's machine)
-TRUSTED_KEY='NOT PROVISIONED'
+TRUSTED_KEY='-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEN2GZ6Gb2CcWDuPUrOVzxELRbAp6f
+SL7UHksm5DaONErk9z6idaNFkgBdEHkuHfx+vo0KlHL9fPXn4N/NeZrl+A==
+-----END PUBLIC KEY-----'
 # END TRUSTED KEY
 
 fail() { echo "✗ $*" >&2; echo "  Nothing was installed." >&2; exit 1; }

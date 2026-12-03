@@ -57,9 +57,9 @@ async def create_token(site_id: str, authorization: str | None = Header(None)):
     token = "oce_" + secrets.token_urlsafe(24)
     await db.insert("agent_enrollments", {"site_id": site_id, "token_hash": sha(token)}, returning=False)
     await db.audit(site_id, f"user:{user['id']}", "agent.token_created")
-    base = config.PUBLIC_API_URL or ""
+    # run as the normal user: bootstrap.sh (website) verifies the installer's signature, then asks for sudo
     return {"token": token, "expires_in": 3600,
-            "install": f"curl -sSL {base}/install.sh | sudo bash -s {token}"}
+            "install": f"curl -fsSL {config.APP_URL}/bootstrap.sh | bash -s {token}"}
 
 
 # ---------- agent: enroll ----------

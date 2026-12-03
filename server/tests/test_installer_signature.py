@@ -91,7 +91,8 @@ for name, (files, path, msg) in cases.items():
     print(f"  rejected, nothing run as root: {name}")
 
 # key not provisioned (the shipped placeholder) and no token: refuse before downloading anything
-r, sudo = run(BOOT, {"/install.sh": SCRIPT, "/install.sh.sig": good_sig})
+UNPROVISIONED = sign_installer.embed_key(BOOT, "NOT PROVISIONED")
+r, sudo = run(UNPROVISIONED, {"/install.sh": SCRIPT, "/install.sh.sig": good_sig})
 assert r.returncode != 0 and sudo is None and "not provisioned" in r.stderr
 r, sudo = run(signed_boot, {"/install.sh": SCRIPT, "/install.sh.sig": good_sig}, token="")
 assert r.returncode != 0 and sudo is None
@@ -120,6 +121,12 @@ if sig_file.exists():
     v = subprocess.run(["openssl", "dgst", "-sha256", "-verify", str(pub_file), "-signature", str(TMP / "prod.sig"), str(TMP / "prod.sh")], capture_output=True)
     assert v.returncode == 0, "install.sh changed: re-sign with tools/sign_installer.py"
     print("  production signature matches the production installer")
+    # end to end with the real bootstrap, real key and real signature (fake API, fake sudo)
+    r, sudo = run(BOOT, {"/install.sh": SCRIPT, "/install.sh.sig": sig_file.read_bytes()})
+    assert r.returncode == 0 and sudo and sudo[1] == hashlib.sha256(SCRIPT).hexdigest(), r.stderr
+    r, sudo = run(BOOT, {"/install.sh": SCRIPT + b"#", "/install.sh.sig": sig_file.read_bytes()})
+    assert r.returncode != 0 and sudo is None
+    print("  production bootstrap: genuine installer runs, a one-byte change is refused")
 else:
     assert c.get("/install.sh.sig").status_code == 404
     assert "NOT PROVISIONED" in BOOT

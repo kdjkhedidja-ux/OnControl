@@ -45,7 +45,7 @@ function DemoButton({ t }) {
   );
 }
 
-const INSTALL = "curl -sSL https://api.oncontrol.app/install.sh | sudo bash -s <TOKEN>";
+const INSTALL = "curl -fsSL https://oncontrol.app/bootstrap.sh | bash -s <TOKEN>";
 const STACK = ["Nginx", "Apache", "MySQL", "PostgreSQL", "WordPress", "Laravel", "Node.js", "Docker"];
 
 // Liquid-metal pillars: left / width / top, in viewport units
