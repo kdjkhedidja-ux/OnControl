@@ -300,6 +300,9 @@
       "starter": "Starter",
       "pro": "Pro",
       "business": "Business"
-    }
+    },
+    "journeyLogin": "Email ou identifiant du compte de test (facultatif)",
+    "journeyPassword": "Mot de passe du compte de test (facultatif)",
+    "journeyAccountHint": "N’écrivez jamais de mot de passe dans la description. Indiquez le compte de test ici : l’IA ne voit que {{login}} et {{password}}, les vraies valeurs sont saisies par le navigateur puis conservées chiffrées."
   }
 }

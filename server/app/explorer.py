@@ -61,7 +61,7 @@ RULES = (
     "{\"action\":\"wait\",\"ms\":N}, {\"action\":\"goto\",\"url\":U}. "
     "T must be the exact visible name of a button/link from the list, or a field's label, placeholder or aria-label, "
     "or a CSS selector like input[type=password]. Use only names that appear on the current page. "
-    "Use credentials only if the owner wrote them in the journey. "
+    "Never type credentials unless the owner gave a test account (as {{login}} / {{password}} placeholders). "
     "Never click a button that pays, places or confirms an order (Pay, Place order, Buy now…): the test replays every "
     "15 minutes, so stop on the checkout page and prove it loaded with expect_text. "
     "When the goal is reached, first add an expect_text or expect_url step that proves it, then reply done. "
@@ -91,7 +91,7 @@ async def _ask(messages: list, model: str | None = None) -> dict:
                          headers={"x-api-key": config.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01"},
                          json=redact.payload({"model": model or config.AI_MODEL_FAST, "max_tokens": 1000,
                                "system": [{"type": "text", "text": RULES, "cache_control": {"type": "ephemeral"}}],
-                               "messages": _cached(messages)}, skip_first_user=True))
+                               "messages": _cached(messages)}))   # everything sent is masked; test-account values never are in it
         r.raise_for_status()
         data = r.json()
     text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
@@ -117,7 +117,29 @@ def first_json(text: str) -> dict:
     raise ValueError("no JSON in reply")
 
 
-async def explore(browser, url: str, goal: str, progress=None, model: str | None = None) -> list[dict]:
+PLACEHOLDERS = {"login": "{{login}}", "password": "{{password}}"}
+
+
+def fill_in(step: dict, secrets: dict | None) -> dict:
+    """The real value for a step the AI wrote with a placeholder. Only the browser ever sees it."""
+    if step.get("action") != "fill" or not secrets:
+        return step
+    v = step.get("value", "")
+    for k, ph in PLACEHOLDERS.items():
+        if secrets.get(k):
+            v = v.replace(ph, secrets[k])
+    return {**step, "value": v}
+
+
+def account_note(secrets: dict | None) -> str:
+    if not secrets:
+        return ""
+    parts = [f"{ph} for the {k} field" for k, ph in PLACEHOLDERS.items() if secrets.get(k)]
+    return ("\n\nTest account: the owner gave its details separately. To type them, use exactly these values: "
+            + ", ".join(parts) + ". They are replaced by the real values in the browser; never guess or invent them.")
+
+
+async def explore(browser, url: str, goal: str, progress=None, model: str | None = None, secrets: dict | None = None) -> list[dict]:
     """Walk the site with Claude choosing each step. Returns validated steps; raises ValueError on failure."""
     problem = await asyncio.to_thread(host_problem, urlparse(url).hostname)
     if problem:
@@ -137,7 +159,7 @@ async def explore(browser, url: str, goal: str, progress=None, model: str | None
     try:
         await page.goto(url, wait_until="load", timeout=30000)
         await page.wait_for_timeout(1500)
-        history = [{"role": "user", "content": f"Goal (written by the site owner): {goal}\n\nCurrent page:\n"
+        history = [{"role": "user", "content": f"Goal (written by the site owner): {goal}{account_note(secrets)}\n\nCurrent page:\n"
                                                f"{redact.text(_page_text(await page.evaluate(PAGE_JS)))}"}]
         for _ in range(MAX_TURNS):
             try:
@@ -165,7 +187,7 @@ async def explore(browser, url: str, goal: str, progress=None, model: str | None
                 if fails > MAX_FAILS:
                     raise ValueError("the AI could not find valid steps")
                 continue
-            ok, msg = await run_steps(page, [step])
+            ok, msg = await run_steps(page, [fill_in(step, secrets)])   # recorded step keeps the placeholder
             await page.wait_for_timeout(1200)
             now_page = _page_text(await page.evaluate(PAGE_JS))
             if ok:
@@ -210,7 +232,7 @@ async def drafts_loop(browser):
         try:
             await _run_evals()
             pending = await db.select("journey_drafts", {"status": "eq.pending", "order": "created_at", "limit": "1",
-                                                         "select": "id,url,description,created_at,model"})
+                                                         "select": "id,url,description,created_at,model,secrets"})
             for d in pending:
                 await _run_draft(browser, d)
         except Exception:
@@ -237,7 +259,7 @@ async def _run_draft(browser, d: dict):
         last_err = None
         for i, model in enumerate(chain):
             try:
-                steps = await asyncio.wait_for(explore(browser, d["url"], d["description"], progress, model), timeout=240)
+                steps = await asyncio.wait_for(explore(browser, d["url"], d["description"], progress, model, d.get("secrets")), timeout=240)
                 break
             except (ValueError, asyncio.TimeoutError) as e:
                 last_err = e
@@ -247,11 +269,11 @@ async def _run_draft(browser, d: dict):
         else:
             raise last_err
         await db.update("journey_drafts", {"id": f"eq.{d['id']}"},
-                        {"status": "done", "steps": steps, "progress": None, "used_model": model, "updated_at": stamp()})
+                        {"status": "done", "steps": steps, "progress": None, "used_model": model, "secrets": None, "updated_at": stamp()})
         log.info("journey draft %s: %d steps in %.0fs with %s", d["id"], len(steps), time.monotonic() - t0, model)
     except Exception as e:
         reason = "took too long (4 min)" if isinstance(e, asyncio.TimeoutError) else \
             (str(e) if isinstance(e, ValueError) else f"{type(e).__name__}")
         await db.update("journey_drafts", {"id": f"eq.{d['id']}"},  # steps recorded so far stay, for review
-                        {"status": "failed", "error": reason[:300], "updated_at": stamp()})
+                        {"status": "failed", "error": reason[:300], "secrets": None, "updated_at": stamp()})
         log.warning("journey draft %s failed: %s", d["id"], reason[:200])

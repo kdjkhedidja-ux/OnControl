@@ -300,6 +300,9 @@
       "starter": "Starter",
       "pro": "Pro",
       "business": "Business"
-    }
+    },
+    "journeyLogin": "Test account email or username (optional)",
+    "journeyPassword": "Test account password (optional)",
+    "journeyAccountHint": "Never write passwords in the description. Put the test account here: the AI only sees {{login}} and {{password}}, the real values are typed by the browser and then kept encrypted."
   }
 }

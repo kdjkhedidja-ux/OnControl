@@ -201,7 +201,7 @@ async def draft(site_id: str, body: DraftIn, authorization: str | None = Header(
             r = await c.post("https://api.anthropic.com/v1/messages",
                              headers={"x-api-key": config.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01"},
                              json=redact.payload({"model": config.AI_MODEL, "max_tokens": 1200,
-                                   "messages": [{"role": "user", "content": prompt}]}, skip_first_user=True))
+                                   "messages": [{"role": "user", "content": prompt}]}))
             r.raise_for_status()
             data = r.json()
         text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")

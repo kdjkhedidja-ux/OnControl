@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { I18nProvider, LOCALES, useI18n } from "../../../../components/i18n";
-import { AppHeader, Button, Card, ConfirmProvider, Dot, Dropdown, ErrorNote, Input, LangMenu, timeAgo, useConfirm, useSession } from "../../../../components/ui";
+import { AppHeader, Button, Card, ConfirmProvider, Dot, Dropdown, ErrorNote, Input, LangMenu, PasswordInput, timeAgo, useConfirm, useSession } from "../../../../components/ui";
 import { API_URL, supabase } from "../../../../lib/supabase";
 import { IconAlertTriangle, IconApi, IconArrowLeft, IconBrowser, IconRoute, IconPhoto, IconCopy, IconCheck, IconCornerDownRight, IconHash, IconMail, IconMessage,
   IconMessageCircle, IconSend, IconSparkles, IconWebhook, IconX } from "@tabler/icons-react";
@@ -216,7 +216,9 @@ function Site() {
   const draftJourney = async () => {
     setErr(null); setDrafting(true); setSteps(null); setProgress(t.app.journeyOpening);
     const sb = supabase();
-    const { data, error } = await sb.from("journey_drafts").insert({ site_id: id, url: api.url, description: api.description }).select("id").single();
+    // test-account values travel in their own field: the AI only ever sees {{login}} / {{password}}
+    const secrets = (api.login || api.password) ? { login: api.login || "", password: api.password || "" } : null;
+    const { data, error } = await sb.from("journey_drafts").insert({ site_id: id, url: api.url, description: api.description, secrets }).select("id").single();
     if (error) { setErr(t.app.journeyFailed); setDrafting(false); setProgress(null); return; }
     const started = Date.now();
     while (Date.now() - started < 300000) {
@@ -238,9 +240,12 @@ function Site() {
     e.preventDefault();
     if (api.type === "journey") {
       if (!steps?.length) return draftJourney();
+      // put the real values back in place of the placeholders; the database moves them into the vault on save
+      const real = steps.map((st) => st.action !== "fill" ? st : { ...st,
+        value: String(st.value || "").replaceAll("{{login}}", api.login || "{{login}}").replaceAll("{{password}}", api.password || "{{password}}") });
       return run(() => supabase().from("checks").insert({ site_id: id, kind: "browser", name: api.name || api.description.slice(0, 60),
-        interval_seconds: 900, config: { url: api.url, steps } }))
-        .then(() => { setSteps(null); setApi({ ...api, name: "", url: "", description: "" }); });
+        interval_seconds: 900, config: { url: api.url, steps: real } }))
+        .then(() => { setSteps(null); setApi({ ...api, name: "", url: "", description: "", login: "", password: "" }); });
     }
     const row = api.type === "browser"
       ? { site_id: id, kind: "browser", name: api.name || api.url, interval_seconds: 900, config: { url: api.url } }
@@ -393,6 +398,13 @@ function Site() {
                     <textarea required rows={3} value={api.description} placeholder={t.app.journeyPlaceholder}
                       onChange={(e) => { setApi({ ...api, description: e.target.value }); setSteps(null); }}
                       className="w-full resize-y rounded-xl border border-line bg-white/[.03] px-3.5 py-2.5 text-sm outline-none placeholder:text-faint focus:border-white/40" />
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <Input autoComplete="off" value={api.login || ""} placeholder={t.app.journeyLogin} aria-label={t.app.journeyLogin}
+                        onChange={(e) => { setApi({ ...api, login: e.target.value }); setSteps(null); }} />
+                      <PasswordInput autoComplete="new-password" value={api.password || ""} placeholder={t.app.journeyPassword} aria-label={t.app.journeyPassword}
+                        onChange={(e) => { setApi({ ...api, password: e.target.value }); setSteps(null); }} />
+                    </div>
+                    <p className="text-xs leading-relaxed text-faint">{t.app.journeyAccountHint}</p>
                     {drafting && progress && (
                       <p className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-xs text-muted">
                         <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-fg" /><span className="min-w-0 break-words">{progress}</span>
