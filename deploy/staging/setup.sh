@@ -13,7 +13,8 @@ BASE=/opt/oncontrol-staging
 APP="$BASE/app"
 SB="$BASE/supabase"
 SB_REF="self-hosted/v0.8.6"                 # pinned Supabase self-hosting release
-REPO="https://github.com/kdjkhedidja-ux/OnControl.git"
+# the same remote as the checkout this script runs from (works for a private repo with a deploy key)
+REPO="$(git -C "$(dirname "$0")" remote get-url origin 2>/dev/null || echo https://github.com/kdjkhedidja-ux/OnControl.git)"
 BRANCH="${STAGING_BRANCH:-staging}"
 WEB="https://staging.oncontrol.app"
 API_HOST="staging-api.oncontrol.app"

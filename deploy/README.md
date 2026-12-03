@@ -9,8 +9,12 @@ One small server (Ubuntu 24.04, 4 GB) runs two separate things:
 
 ## First install (on the server, over SSH)
 
+The repository is private: the server reads it with a read-only **deploy key**
+(`ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519 -C oncontrol-server`, then add `~/.ssh/id_ed25519.pub` in
+GitHub → repository → Settings → Deploy keys, without write access).
+
 ```bash
-git clone https://github.com/kdjkhedidja-ux/OnControl.git ~/oncontrol && cd ~/oncontrol
+git clone git@github.com:kdjkhedidja-ux/OnControl.git ~/oncontrol && cd ~/oncontrol
 git checkout staging
 sudo bash deploy/demo/setup.sh       # demo store (2–3 min)
 sudo bash deploy/staging/setup.sh    # staging (10–15 min the first time: images and builds)
