@@ -44,6 +44,12 @@ def _flat(data: dict, prefix: str = "") -> list[tuple[str, str]]:
     return out
 
 
+class StripeError(HTTPException):
+    def __init__(self, code: str | None, param: str | None):
+        super().__init__(502, "payment provider error")
+        self.code, self.param = code, param
+
+
 async def stripe(method: str, path: str, data: dict | None = None) -> dict:
     if not config.STRIPE_SECRET_KEY:
         raise HTTPException(503, "billing not configured")
@@ -61,8 +67,9 @@ async def stripe(method: str, path: str, data: dict | None = None) -> dict:
         log.warning("stripe %s %s failed: %s", method, path, type(e).__name__)
         raise HTTPException(502, "payment provider error")
     if r.status_code >= 300:
-        log.warning("stripe %s %s -> %s %s", method, path, r.status_code, body.get("error", {}).get("code"))
-        raise HTTPException(502, "payment provider error")
+        err = body.get("error", {})
+        log.warning("stripe %s %s -> %s %s %s", method, path, r.status_code, err.get("code"), err.get("param"))
+        raise StripeError(err.get("code"), err.get("param"))
     return body
 
 
@@ -92,6 +99,17 @@ async def checkout(body: CheckoutIn, authorization: str | None = Header(None)):
     if not price:
         raise HTTPException(400, "unknown plan")
     prof = await _profile(user["id"])
+    try:
+        return await _checkout(user, prof, body.plan, price)
+    except StripeError as e:
+        if e.code == "resource_missing" and e.param == "customer" and prof.get("stripe_customer_id"):
+            # Stored customer belongs to another Stripe account or was deleted: start over with a fresh one
+            await db.update("profiles", {"id": f"eq.{user['id']}"}, {"stripe_customer_id": None})
+            return await _checkout(user, {**prof, "stripe_customer_id": None}, body.plan, price)
+        raise
+
+
+async def _checkout(user: dict, prof: dict, plan: str, price: str) -> dict:
     customer = await _customer(user, prof)
     if prof.get("stripe_subscription_id") and prof.get("plan_status") in ACTIVE:
         # Already subscribed: plan changes, proration and cancellation happen in Stripe's portal
@@ -100,7 +118,7 @@ async def checkout(body: CheckoutIn, authorization: str | None = Header(None)):
     session = await stripe("POST", "checkout/sessions", {
         "mode": "subscription", "customer": customer, "client_reference_id": user["id"],
         "line_items": [{"price": price, "quantity": 1}], "allow_promotion_codes": True,
-        "subscription_data": {"metadata": {"user_id": user["id"], "plan": body.plan}},
+        "subscription_data": {"metadata": {"user_id": user["id"], "plan": plan}},
         "success_url": f"{config.APP_URL}/dashboard/billing?status=success",
         "cancel_url": f"{config.APP_URL}/dashboard/billing?status=cancelled",
     })
