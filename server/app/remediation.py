@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 
 from . import alerts, config, db
+from . import redact
 
 log = logging.getLogger("oncontrol.remediation")
 AGENT_KINDS = {"service", "tool", "resource"}
@@ -44,8 +45,8 @@ async def ask_ai(site: dict, check: dict, result: dict, actions: dict, lang: str
         async with httpx.AsyncClient(timeout=45) as c:
             r = await c.post("https://api.anthropic.com/v1/messages",
                              headers={"x-api-key": config.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01"},
-                             json={"model": model or config.AI_MODEL_SMART, "max_tokens": 300,
-                                   "messages": [{"role": "user", "content": prompt}]})
+                             json=redact.payload({"model": model or config.AI_MODEL_SMART, "max_tokens": 300,
+                                   "messages": [{"role": "user", "content": prompt}]}))
             r.raise_for_status()
             text = "".join(b.get("text", "") for b in r.json().get("content", []) if b.get("type") == "text")
         plan = json.loads(text[text.find("{"): text.rfind("}") + 1])

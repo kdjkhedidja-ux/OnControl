@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 import httpx
 
 from . import config, db
+from . import redact
 from .browser_worker import UA, _literal_private, host_problem, run_steps
 from .journeys import MAX_STEPS, describe, normalize, validate_steps
 
@@ -85,9 +86,9 @@ async def _ask(messages: list, model: str | None = None) -> dict:
     async with httpx.AsyncClient(timeout=60) as c:
         r = await c.post("https://api.anthropic.com/v1/messages",
                          headers={"x-api-key": config.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01"},
-                         json={"model": model or config.AI_MODEL_FAST, "max_tokens": 1000,
+                         json=redact.payload({"model": model or config.AI_MODEL_FAST, "max_tokens": 1000,
                                "system": [{"type": "text", "text": RULES, "cache_control": {"type": "ephemeral"}}],
-                               "messages": _cached(messages)})
+                               "messages": _cached(messages)}, skip_first_user=True))
         r.raise_for_status()
         data = r.json()
     text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
@@ -133,7 +134,7 @@ async def explore(browser, url: str, goal: str, progress=None, model: str | None
         await page.goto(url, wait_until="load", timeout=30000)
         await page.wait_for_timeout(1500)
         history = [{"role": "user", "content": f"Goal (written by the site owner): {goal}\n\nCurrent page:\n"
-                                               f"{_page_text(await page.evaluate(PAGE_JS))}"}]
+                                               f"{redact.text(_page_text(await page.evaluate(PAGE_JS)))}"}]
         for _ in range(MAX_TURNS):
             try:
                 ans = await _ask(history, model)

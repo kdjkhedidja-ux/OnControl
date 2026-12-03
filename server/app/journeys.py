@@ -22,6 +22,7 @@ from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from . import config, db
+from . import redact
 from .agents import require_user
 
 log = logging.getLogger("oncontrol.journeys")
@@ -173,7 +174,7 @@ async def draft(site_id: str, body: DraftIn, authorization: str | None = Header(
     prompt = (
         "Convert this website user journey into browser test steps.\n"
         f"Start URL: {body.url}\nJourney (written by the site owner): {body.description}\n\n"
-        f"Interactive elements found on the start page:\n{outline or '(could not read the page)'}\n\n"
+        f"Interactive elements found on the start page:\n{redact.text(outline) if outline else '(could not read the page)'}\n\n"
         "Allowed actions (JSON objects): goto{url}, click{target}, fill{target,value}, press{key}, "
         "expect_text{text}, expect_url{contains}, wait{ms}. A target is the visible text of a button/link, "
         "a field's label or placeholder, or a CSS selector like #email. Prefer visible text from the list above. "
@@ -186,8 +187,8 @@ async def draft(site_id: str, body: DraftIn, authorization: str | None = Header(
         async with httpx.AsyncClient(timeout=60) as c:
             r = await c.post("https://api.anthropic.com/v1/messages",
                              headers={"x-api-key": config.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01"},
-                             json={"model": config.AI_MODEL, "max_tokens": 1200,
-                                   "messages": [{"role": "user", "content": prompt}]})
+                             json=redact.payload({"model": config.AI_MODEL, "max_tokens": 1200,
+                                   "messages": [{"role": "user", "content": prompt}]}, skip_first_user=True))
             r.raise_for_status()
             data = r.json()
         text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")

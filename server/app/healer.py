@@ -13,6 +13,7 @@ import time
 import httpx
 
 from . import config
+from . import redact
 from .journeys import describe, normalize, validate_steps
 
 log = logging.getLogger("oncontrol.healer")
@@ -46,8 +47,8 @@ async def _ask(prompt: str) -> dict:
     async with httpx.AsyncClient(timeout=60) as c:
         r = await c.post("https://api.anthropic.com/v1/messages",
                          headers={"x-api-key": config.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01"},
-                         json={"model": config.AI_MODEL_SMART, "max_tokens": 500, "system": RULES,
-                               "messages": [{"role": "user", "content": prompt}]})
+                         json=redact.payload({"model": config.AI_MODEL_SMART, "max_tokens": 500, "system": RULES,
+                               "messages": [{"role": "user", "content": prompt}]}))
         r.raise_for_status()
         data = r.json()
     return first_json("".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text"))
@@ -65,7 +66,8 @@ async def propose(page, steps: list[dict], idx: int, error: str) -> dict | None:
     except Exception:
         return None
     journey = "\n".join(f"{k + 1}. {describe(s)}{'   <-- FAILED' if k == idx else ''}" for k, s in enumerate(steps))
-    prompt = (f"Journey:\n{journey}\n\nFailed step {idx + 1}: {json.dumps(old)}\nError: {error.split(' · ')[0]}\n\n"
+    shown = {**old, "value": "(hidden)"} if old["action"] == "fill" else old   # typed values never go to the AI
+    prompt = (f"Journey:\n{journey}\n\nFailed step {idx + 1}: {json.dumps(shown)}\nError: {error.split(' · ')[0]}\n\n"
               f"Current page:\n{page_now}")
     try:
         ans = await _ask(prompt)

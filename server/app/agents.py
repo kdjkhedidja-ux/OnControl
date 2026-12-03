@@ -8,6 +8,7 @@ from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from . import config, db, incidents
+from . import redact
 
 router = APIRouter()
 AGENT_KINDS = {"service", "tool", "resource"}
@@ -121,7 +122,12 @@ async def heartbeat(body: HeartbeatIn, authorization: str | None = Header(None))
                                                 "interval_seconds": 60}))[0]
             existing[(r.kind, r.name)] = check
         if check["enabled"]:
-            await incidents.record(site, check, r.model_dump())
+            # server logs can hold passwords or tokens: mask them before they are stored or shown to the AI
+            res = r.model_dump()
+            res["detail"] = redact.text(res.get("detail") or "")
+            if isinstance(res.get("data"), dict) and isinstance(res["data"].get("logs"), str):
+                res["data"] = {**res["data"], "logs": redact.text(res["data"]["logs"])}
+            await incidents.record(site, check, res)
 
     # Approved remediation actions -> hand to agent (it only runs ones in its local allowlist)
     approved = await db.select("remediation_actions", {"site_id": f"eq.{site['id']}", "status": "eq.approved",

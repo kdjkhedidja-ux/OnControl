@@ -17,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 
 from . import alerts, config, db
+from . import redact
 
 log = logging.getLogger("oncontrol.incidents")
 EXTERNAL = {"api", "page", "ssl", "browser"}
@@ -55,8 +56,8 @@ async def diagnose(site: dict, check: dict, result: dict, related: list[str] | N
         async with httpx.AsyncClient(timeout=45) as c:
             r = await c.post("https://api.anthropic.com/v1/messages",
                              headers={"x-api-key": config.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01"},
-                             json={"model": model or config.AI_MODEL_FAST, "max_tokens": 300,
-                                   "messages": [{"role": "user", "content": prompt}]})
+                             json=redact.payload({"model": model or config.AI_MODEL_FAST, "max_tokens": 300,
+                                   "messages": [{"role": "user", "content": prompt}]}))
             r.raise_for_status()
             return "".join(b.get("text", "") for b in r.json().get("content", []) if b.get("type") == "text").strip() or None
     except (httpx.HTTPError, KeyError, IndexError) as e:
