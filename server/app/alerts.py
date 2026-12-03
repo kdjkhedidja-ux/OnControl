@@ -135,10 +135,19 @@ async def notify(site: dict, check_name: str, kind: str, detail: str, diagnosis:
                     "site": {"id": site["id"], "name": site["name"], "url": site.get("url")},
                     "check": check_name, "detail": detail, "ai_diagnosis": diagnosis, "also_affected": related or [],
                     "dashboard_url": dashboard_url(site["id"]), "at": datetime.now(timezone.utc).isoformat()})
+            await _sent(site["id"], ch["kind"], subject, body)
         except (httpx.HTTPError, ValueError) as e:
             err = str(e).replace(config.TELEGRAM_BOT_TOKEN, "***") if config.TELEGRAM_BOT_TOKEN else str(e)
             log.error("alert via %s failed: %s", ch["kind"], err[:200])
             await db.audit(site["id"], "system", "alert.failed", {"channel": ch["kind"], "error": err[:200]})
+
+
+async def _sent(site_id: str, channel: str, subject: str, body: str):
+    """Record that an alert went out (what the site owner received), for the activity log and the live demo."""
+    try:
+        await db.audit(site_id, "system", "alert.sent", {"channel": channel, "subject": subject[:200], "body": body[:800]})
+    except Exception:
+        log.warning("could not record a sent alert")
 
 
 # ---------- remediation messages ----------
@@ -199,6 +208,7 @@ async def notify_action(site: dict, action: dict, kind: str):
                                                   "reason": action.get("reason"), "output": action.get("output"),
                                                   "dashboard_url": dashboard_url(site["id"]),
                                                   "at": datetime.now(timezone.utc).isoformat()})
+            await _sent(site["id"], ch["kind"], subject, body)
         except (httpx.HTTPError, ValueError) as e:
             err = str(e).replace(config.TELEGRAM_BOT_TOKEN, "***") if config.TELEGRAM_BOT_TOKEN else str(e)
             log.error("action notice via %s failed: %s", ch["kind"], err[:200])

@@ -24,6 +24,8 @@ RULES = [
     ("/account/", 16 * 1024, 10),
     ("/billing/", 16 * 1024, 20),
     ("/public/status/", 4 * 1024, 120),
+    ("/public/demo", 4 * 1024, 60),         # the live demo page polls every few seconds
+    ("/demo/inbox", 64 * 1024, 120),
     ("/sites/", 32 * 1024, 30),
     ("/actions/", 16 * 1024, 30),
     ("", 64 * 1024, 120),                  # everything else
