@@ -12,7 +12,8 @@ assert "API=\"http://127.0.0.1:8811\"" in sh; print("install.sh served with API 
 
 tok = F.c.post("/sites/site-1/enrollment-token", headers={"Authorization": "Bearer good"}).json()["token"]
 d = tempfile.mkdtemp()
-src = open("agent_dist/oncontrol_agent.py").read().replace('CONF_DIR = "/etc/oncontrol"', f'CONF_DIR = "{d}"').replace('STATE_DIR = "/var/lib/oncontrol"', f'STATE_DIR = "{d}"')
+src = open("agent_dist/oncontrol_agent.py").read().replace('CONF_DIR = "/etc/oncontrol"', f'CONF_DIR = "{d}"').replace('STATE_DIR = "/var/lib/oncontrol"', f'STATE_DIR = "{d}"')\
+    .replace("    if os.geteuid() == 0:  # legacy root install", "    if True:  # test copy: run directly (the sudo runner path is covered by test_agent_privileges)")
 src = src.replace("time.sleep(60)", "raise SystemExit(0)")  # one heartbeat only
 open(f"{d}/agent.py", "w").write(src)
 print(subprocess.run([sys.executable, f"{d}/agent.py", "enroll", "http://127.0.0.1:8811", tok], capture_output=True, text=True).stdout.strip())

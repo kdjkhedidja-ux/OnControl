@@ -2,7 +2,7 @@
 nothing else, and cannot change the allowlist. Needs root + sudo (skipped otherwise)."""
 import json, os, pwd, subprocess, sys, tempfile, threading, time
 if os.geteuid() != 0 or not os.path.exists("/usr/bin/sudo"):
-    print("skipped (needs root and sudo)"); sys.exit(0)
+    print("NOT RUN: needs root and sudo"); sys.exit(77)
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 import tests.test_flow as F
 import uvicorn
