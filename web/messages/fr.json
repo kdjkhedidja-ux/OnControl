@@ -13,7 +13,8 @@
     "subtitle": "OnControl teste vos API, serveurs et pages en continu, vous alerte par e-mail et WhatsApp, et laisse l’IA réparer ce qui casse.",
     "cta": "Commencer la surveillance",
     "demo": "Voir la démo",
-    "worksWith": "Compatible avec votre stack"
+    "worksWith": "Compatible avec votre stack",
+    "close": "Fermer"
   },
   "features": {
     "eyebrow": "Plateforme",

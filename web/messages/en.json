@@ -13,7 +13,8 @@
     "subtitle": "OnControl tests your APIs, servers and pages around the clock, alerts you by email and WhatsApp, and lets AI fix what breaks.",
     "cta": "Start monitoring",
     "demo": "View demo",
-    "worksWith": "Works with your stack"
+    "worksWith": "Works with your stack",
+    "close": "Close"
   },
   "features": {
     "eyebrow": "Platform",
