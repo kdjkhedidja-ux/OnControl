@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useI18n } from "./i18n";
+import { useInteractive } from "./Motion";
 import { LangSwitch, Logo } from "./ui";
 
 export const PAGE_NAV = {
@@ -11,6 +13,7 @@ export const PAGE_NAV = {
 
 export function SiteNav() {
   const { locale } = useI18n();
+  useInteractive();
   const n = PAGE_NAV[locale] || PAGE_NAV.en;
   return (
     <header className="border-b border-line">
@@ -76,42 +79,78 @@ export function DataTable({ rows, mono = -1 }) {
   );
 }
 
-/** Long-form legal page: title, date, table of contents, numbered sections. */
+/** Long-form legal page: sticky table of contents that follows your reading, progress bar, section cards. */
 export function LegalPage({ doc }) {
   const { locale } = useI18n();
   const n = PAGE_NAV[locale] || PAGE_NAV.en;
+  const [active, setActive] = useState(1);
+  useEffect(() => {
+    const onScroll = () => {
+      const h = document.documentElement;
+      h.style.setProperty("--p", String(Math.min(1, h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight))));
+      let cur = 1;
+      doc.sections.forEach((_, i) => {
+        const el = document.getElementById(`s${i + 1}`);
+        if (el && el.getBoundingClientRect().top < 140) cur = i + 1;
+      });
+      setActive(cur);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [doc]);
   return (
     <>
+      <div className="read-progress" aria-hidden="true" />
       <SiteNav />
-      <main className="mx-auto max-w-[760px] px-6 py-14 md:py-20">
-        <h1 className="text-3xl font-medium tracking-tight md:text-4xl">{doc.title}</h1>
-        <p className="mt-3 text-sm text-faint">{n.updated}: {doc.updated}</p>
-        {doc.intro && <p className="mt-8 leading-relaxed text-muted">{doc.intro}</p>}
-        <nav className="mt-8 rounded-2xl border border-line p-5" aria-label={n.contents}>
-          <p className="mb-3 text-xs uppercase tracking-wider text-faint">{n.contents}</p>
-          <ol className="grid gap-1.5 text-sm sm:grid-cols-2">
-            {doc.sections.map((s, i) => (
-              <li key={i}><a href={`#s${i + 1}`} className="text-muted hover:text-fg">{i + 1}. {s.h}</a></li>
-            ))}
-          </ol>
-        </nav>
-        {doc.sections.map((s, i) => (
-          <section key={i} id={`s${i + 1}`} className="mt-12 scroll-mt-6">
-            <h2 className="text-lg font-medium">{i + 1}. {s.h}</h2>
-            {s.list && (
-              <ul className="mt-3 space-y-2">
-                {s.list.map((li, k) => (
-                  <li key={k} className="flex gap-2.5 leading-relaxed text-muted">
-                    <span className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-faint" />
-                    <span className="min-w-0">{li}</span>
+      <main className="mx-auto max-w-[1160px] px-6 py-14 md:px-10 md:py-20">
+        <div className="max-w-[760px]">
+          <h1 className="text-3xl font-medium tracking-tight md:text-5xl">{doc.title}</h1>
+          <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-line px-3 py-1 text-xs text-faint">
+            <span className="h-1.5 w-1.5 rounded-full bg-ok" />{n.updated}: {doc.updated}
+          </p>
+          {doc.intro && <p className="mt-8 text-lg leading-relaxed text-muted">{doc.intro}</p>}
+        </div>
+        <div className="mt-10 lg:grid lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-12">
+          <nav aria-label={n.contents} className="mb-8 lg:mb-0">
+            <div className="rounded-2xl border border-line p-4 lg:sticky lg:top-6 lg:border-0 lg:p-0">
+              <p className="mb-3 text-xs uppercase tracking-wider text-faint">{n.contents}</p>
+              <ol className="grid gap-0.5 text-sm sm:grid-cols-2 lg:grid-cols-1 lg:border-s lg:border-line">
+                {doc.sections.map((s, i) => (
+                  <li key={i}>
+                    <a href={`#s${i + 1}`} aria-current={active === i + 1 ? "true" : undefined}
+                      className={`-ms-px block border-s py-1.5 ps-3 transition-colors ${active === i + 1 ? "border-white text-fg" : "border-transparent text-muted hover:text-fg"}`}>
+                      <span className="me-1.5 font-mono text-xs text-faint">{String(i + 1).padStart(2, "0")}</span>{s.h}
+                    </a>
                   </li>
                 ))}
-              </ul>
-            )}
-            {s.table && <DataTable rows={s.table} />}
-            {s.p?.map((p, k) => <p key={k} className="mt-3 leading-relaxed text-muted">{p}</p>)}
-          </section>
-        ))}
+              </ol>
+            </div>
+          </nav>
+          <div className="grid gap-4">
+            {doc.sections.map((s, i) => (
+              <section key={i} id={`s${i + 1}`} className="reveal icard scroll-mt-6 rounded-2xl border border-line bg-white/[.015] p-5 md:p-7">
+                <h2 className="flex items-baseline gap-3 text-lg font-medium">
+                  <span className="font-mono text-xs text-faint">{String(i + 1).padStart(2, "0")}</span>
+                  <span>{s.h}</span>
+                  <a href={`#s${i + 1}`} aria-label={s.h} className="ms-auto text-faint opacity-0 transition-opacity hover:text-fg focus:opacity-100 [section:hover_&]:opacity-100">#</a>
+                </h2>
+                {s.list && (
+                  <ul className="mt-4 space-y-2.5">
+                    {s.list.map((li, k) => (
+                      <li key={k} className="flex gap-3 leading-relaxed text-muted">
+                        <span className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-white/40" />
+                        <span className="min-w-0">{li}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {s.table && <DataTable rows={s.table} />}
+                {s.p?.map((p, k) => <p key={k} className="mt-3 leading-relaxed text-muted">{p}</p>)}
+              </section>
+            ))}
+          </div>
+        </div>
       </main>
       <SiteFooter />
     </>

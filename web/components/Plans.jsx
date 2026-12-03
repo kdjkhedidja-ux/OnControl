@@ -50,7 +50,7 @@ export function PlanCards({ limits, locale, current, action, interval = "month" 
         const popular = l.plan === "pro";
         const mine = current === l.plan;
         return (
-          <div key={l.plan} className={`relative flex flex-col rounded-2xl border p-5 ${popular ? "border-white/40 bg-white/[.04]" : "border-line"} ${mine ? "ring-1 ring-ok/60" : ""}`}>
+          <div key={l.plan} className={`icard relative flex flex-col rounded-2xl border p-5 ${popular ? "border-white/40 bg-white/[.04]" : "border-line"} ${mine ? "ring-1 ring-ok/60" : ""}`}>
             {popular && <span className="absolute -top-2.5 start-5 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-black">{p.popular}</span>}
             <p className="text-lg font-medium">{p.names[l.plan]}</p>
             <p className="mt-1 min-h-[2.5rem] text-xs leading-relaxed text-muted">{p.blurb[l.plan]}</p>

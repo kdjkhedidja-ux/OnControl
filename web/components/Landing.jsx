@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useInteractive } from "./Motion";
 import { I18nProvider, useI18n } from "./i18n";
 import { LangSwitch } from "./ui";
 import { SiteFooter } from "./Shell";
@@ -151,7 +152,7 @@ function Features() {
       <SectionHead eyebrow={t.features.eyebrow} title={t.features.title} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {t.features.items.map((f, i) => (
-          <article key={i} className="card p-6">
+          <article key={i} className="card icard p-6">
             {(() => { const I = ICONS[i]; return <I size={24} stroke={1.5} className="mb-10 text-white/80" aria-hidden="true" />; })()}
             <h3 className="mb-2 font-medium">{f.title}</h3>
             <p className="text-sm leading-relaxed text-muted">{f.body}</p>
@@ -197,7 +198,7 @@ function How() {
         <SectionHead eyebrow={t.how.eyebrow} title={t.how.title} />
         <ol className="grid gap-4 md:grid-cols-3">
           {t.how.steps.map((s, i) => (
-            <li key={i} className="card p-6">
+            <li key={i} className="card icard p-6">
               <span className="mb-8 block font-mono text-xs text-faint">0{i + 1}</span>
               <h3 className="mb-2 font-medium">{s.title}</h3>
               <p className="text-sm leading-relaxed text-muted">{s.body}</p>
@@ -225,7 +226,7 @@ function Levels() {
         <SectionHead eyebrow={t.levels.eyebrow} title={t.levels.title} />
         <div className="grid gap-4 md:grid-cols-3">
           {t.levels.items.map((l, i) => (
-            <article key={i} className={`card p-6 ${i === 1 ? "border-line-strong" : ""}`}>
+            <article key={i} className={`card icard p-6 ${i === 1 ? "border-line-strong" : ""}`}>
               <div className="mb-8 flex gap-1" aria-hidden="true">
                 {[0, 1, 2].map((d) => (
                   <span key={d} className={`h-1 w-6 rounded-full ${d <= i ? "bg-white" : "bg-white/15"}`} />
@@ -274,9 +275,12 @@ function DeletedNotice() {
   );
 }
 
+function Effects() { useInteractive(); return null; }
+
 export default function Landing() {
   return (
     <I18nProvider>
+      <Effects />
       <DeletedNotice />
       <Nav />
       <main>
