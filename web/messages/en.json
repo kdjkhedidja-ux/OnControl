@@ -10,7 +10,7 @@
   "hero": {
     "title1": "Built for real-time uptime,",
     "title2": "not 3 a.m. surprises.",
-    "subtitle": "OnControl tests your APIs, servers and pages around the clock, alerts you by email and WhatsApp, and lets AI fix what breaks.",
+    "subtitle": "OnControl tests your APIs, servers and pages around the clock, alerts you by email, Telegram, Slack or Discord, and lets AI fix what breaks.",
     "cta": "Start monitoring",
     "demo": "View demo",
     "worksWith": "Works with your stack",
@@ -52,7 +52,7 @@
       },
       {
         "title": "Get alerted, get fixed",
-        "body": "Email and WhatsApp alerts in your language, with a one-tap approve button for fixes."
+        "body": "Alerts by email, Telegram, Slack or Discord in your language, with a one-tap approve button for fixes in Telegram."
       }
     ],
     "copy": "Copy",
@@ -68,7 +68,7 @@
       },
       {
         "title": "Fix with approval",
-        "body": "You receive the diagnosis and approve the fix from WhatsApp or email."
+        "body": "You receive the diagnosis and approve the fix from Telegram or your dashboard."
       },
       {
         "title": "Auto-fix",
@@ -144,7 +144,6 @@
     "tokenNote": "Run this on your server as root. The token works once and expires in 1 hour.",
     "alerts": "Alerts",
     "addChannel": "Add",
-    "whatsapp": "WhatsApp number (international, e.g. +212600000000)",
     "emailAddr": "Email address",
     "ai": "AI permissions",
     "modes": {

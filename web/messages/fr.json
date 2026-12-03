@@ -10,7 +10,7 @@
   "hero": {
     "title1": "Conçu pour la disponibilité en temps réel,",
     "title2": "pas pour les surprises à 3 h.",
-    "subtitle": "OnControl teste vos API, serveurs et pages en continu, vous alerte par e-mail et WhatsApp, et laisse l’IA réparer ce qui casse.",
+    "subtitle": "OnControl teste vos API, serveurs et pages en continu, vous alerte par e-mail, Telegram, Slack ou Discord, et laisse l’IA réparer ce qui casse.",
     "cta": "Commencer la surveillance",
     "demo": "Voir la démo",
     "worksWith": "Compatible avec votre stack",
@@ -52,7 +52,7 @@
       },
       {
         "title": "Alerté, réparé",
-        "body": "Alertes e-mail et WhatsApp dans votre langue, avec validation du correctif en un geste."
+        "body": "Alertes par e-mail, Telegram, Slack ou Discord dans votre langue, avec validation du correctif en un geste dans Telegram."
       }
     ],
     "copy": "Copier",
@@ -68,7 +68,7 @@
       },
       {
         "title": "Réparation validée",
-        "body": "Vous recevez le diagnostic et validez le correctif depuis WhatsApp ou l’e-mail."
+        "body": "Vous recevez le diagnostic et validez le correctif depuis Telegram ou votre tableau de bord."
       },
       {
         "title": "Réparation auto",
@@ -144,7 +144,6 @@
     "tokenNote": "Exécutez ceci sur votre serveur en root. Le jeton est à usage unique et expire dans 1 heure.",
     "alerts": "Alertes",
     "addChannel": "Ajouter",
-    "whatsapp": "Numéro WhatsApp (international, ex. +33600000000)",
     "emailAddr": "Adresse e-mail",
     "ai": "Permissions de l’IA",
     "modes": {

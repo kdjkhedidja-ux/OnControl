@@ -38,5 +38,5 @@ app.include_router(billing.router)
 @app.get("/health")
 async def health():
     return {"ok": True, "db_configured": bool(config.SUPABASE_URL and config.SUPABASE_SECRET_KEY),
-            "email": bool(config.RESEND_API_KEY), "whatsapp": bool(config.WA_TOKEN),
+            "email": bool(config.RESEND_API_KEY),
             "ai": bool(config.ANTHROPIC_API_KEY), "telegram": bool(config.TELEGRAM_BOT_TOKEN)}

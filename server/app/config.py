@@ -8,8 +8,6 @@ PUBLIC_API_URL = os.environ.get("PUBLIC_API_URL", "").rstrip("/")  # e.g. https:
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
 ALERT_FROM = os.environ.get("ALERT_FROM", "OnControl <alerts@oncontrol.app>")
 
-WA_TOKEN = os.environ.get("WA_TOKEN", "")
-WA_PHONE_ID = os.environ.get("WA_PHONE_ID", "")
 
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 AI_MODEL = os.environ.get("AI_MODEL", "claude-sonnet-5-5")              # general / fallback

@@ -1,6 +1,6 @@
 # OnControl
 
-Real-time monitoring for websites and servers — API, server and browser checks, email + WhatsApp alerts, and AI-assisted repair with owner-approved actions.
+Real-time monitoring for websites and servers — API, server and browser checks, email, Telegram, Slack, Discord and webhook alerts, and AI-assisted repair with owner-approved actions.
 
 | Folder | What |
 |---|---|

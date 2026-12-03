@@ -1,4 +1,4 @@
-"""Alert delivery in the recipient's language: email (Resend), Telegram, Discord, Slack, generic webhook, WhatsApp."""
+"""Alert delivery in the recipient's language: email (Resend), Telegram, Discord, Slack, generic webhook."""
 import html
 import ipaddress
 import logging
@@ -106,16 +106,6 @@ async def send_webhook(url: str, payload: dict):
     await _post(url, json=payload, headers={"User-Agent": "OnControl-Webhook/1.0"})
 
 
-async def send_whatsapp(to: str, body: str):
-    # NB: outside the 24h customer-service window Meta requires an approved template message.
-    if not (config.WA_TOKEN and config.WA_PHONE_ID):
-        log.info("[whatsapp disabled] -> %s", to)
-        return
-    await _post(f"https://graph.facebook.com/v21.0/{config.WA_PHONE_ID}/messages",
-                headers={"Authorization": f"Bearer {config.WA_TOKEN}"},
-                json={"messaging_product": "whatsapp", "to": to.lstrip("+"), "type": "text", "text": {"body": body[:4000]}})
-
-
 async def account_locale(site_id: str) -> str:
     from .incidents import owner_locale  # the site owner's account language is the single source of truth
     return await owner_locale(site_id)
@@ -144,8 +134,6 @@ async def notify(site: dict, check_name: str, kind: str, detail: str, diagnosis:
                     "site": {"id": site["id"], "name": site["name"], "url": site.get("url")},
                     "check": check_name, "detail": detail, "ai_diagnosis": diagnosis, "also_affected": related or [],
                     "dashboard_url": dashboard_url(site["id"]), "at": datetime.now(timezone.utc).isoformat()})
-            elif k == "whatsapp":
-                await send_whatsapp(ch["target"], body)
         except (httpx.HTTPError, ValueError) as e:
             err = str(e).replace(config.TELEGRAM_BOT_TOKEN, "***") if config.TELEGRAM_BOT_TOKEN else str(e)
             log.error("alert via %s failed: %s", ch["kind"], err[:200])
@@ -210,8 +198,6 @@ async def notify_action(site: dict, action: dict, kind: str):
                                                   "reason": action.get("reason"), "output": action.get("output"),
                                                   "dashboard_url": dashboard_url(site["id"]),
                                                   "at": datetime.now(timezone.utc).isoformat()})
-            elif k == "whatsapp":
-                await send_whatsapp(ch["target"], body)
         except (httpx.HTTPError, ValueError) as e:
             err = str(e).replace(config.TELEGRAM_BOT_TOKEN, "***") if config.TELEGRAM_BOT_TOKEN else str(e)
             log.error("action notice via %s failed: %s", ch["kind"], err[:200])

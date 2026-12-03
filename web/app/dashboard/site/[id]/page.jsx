@@ -142,8 +142,8 @@ function StepText({ st, t }) {
     default: return st.action;
   }
 }
-const ICON = { email: IconMail, telegram: IconSend, discord: IconMessageCircle, slack: IconHash, webhook: IconWebhook, whatsapp: IconMessage };
-const LABEL = { email: "Email", telegram: "Telegram", discord: "Discord", slack: "Slack", webhook: "Webhook", whatsapp: "WhatsApp" };
+const ICON = { email: IconMail, telegram: IconSend, discord: IconMessageCircle, slack: IconHash, webhook: IconWebhook };
+const LABEL = { email: "Email", telegram: "Telegram", discord: "Discord", slack: "Slack", webhook: "Webhook" };
 const PH = { email: "emailAddr", discord: "discordUrl", slack: "slackUrl", webhook: "webhookUrl" };
 
 function Site() {
