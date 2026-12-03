@@ -185,9 +185,11 @@ async def smart_click(page, target: str) -> str | None:
             if covered else f"'{target[:40]}' never stopped moving or re-rendering; clicked it by script")
 
 
-async def run_steps(page, steps: list[dict], notes: list | None = None) -> tuple[bool, str]:
+async def run_steps(page, steps: list[dict], notes: list | None = None, state: dict | None = None) -> tuple[bool, str]:
     notes = notes if notes is not None else []
     for n, st in enumerate(steps, 1):
+        if state is not None:
+            state["failed"] = n - 1
         try:
             a = st["action"]
             if a == "goto":
@@ -220,6 +222,8 @@ async def run_steps(page, steps: list[dict], notes: list | None = None) -> tuple
             if "Timeout" in type(e).__name__ or "Timeout" in msg:
                 msg = "timed out"
             return False, f"Step {n} ({describe(st)}): {msg[:120]}{await snapshot(page)}"
+    if state is not None:
+        state["failed"] = None
     return True, ""
 
 
@@ -286,10 +290,29 @@ async def run_check(browser, cfg: dict) -> dict:
         }""")
         body = await page.content() if cfg.get("contains") else ""
         status = resp.status if resp else 0
-        journey_ok, journey_msg, journey_ms, notes = True, "", 0, []
+        journey_ok, journey_msg, journey_ms, notes, heal = True, "", 0, [], None
         if cfg.get("steps"):
             t1 = time.monotonic()
-            journey_ok, journey_msg = await run_steps(page, validate_steps(cfg["steps"]), notes)
+            steps = validate_steps(cfg["steps"])
+            patches = cfg.get("_patches") or {}          # pending AI repairs, used until the owner decides
+            for i, fix in patches.items():
+                if i < len(steps):
+                    steps[i] = fix
+                    notes.append(f"step {i + 1} uses an AI repair awaiting your review")
+            state = {}
+            journey_ok, journey_msg = await run_steps(page, steps, notes, state)
+            i = state.get("failed")
+            heal_ok = cfg.get("_can_heal")
+            if not journey_ok and i is not None and i not in patches and heal_ok and heal_ok(i, steps[i]):
+                from . import healer
+                fix = await healer.propose(page, steps, i, journey_msg)
+                rest_ok, _ = (await run_steps(page, steps[i + 1:], notes)) if fix else (False, "")
+                if fix and rest_ok:
+                    heal = {"index": i, "old": steps[i], "new": fix["step"], "reason": fix["reason"]}
+                    notes.append(f"step {i + 1} repaired by AI ({describe(steps[i])} → {describe(fix['step'])}); review it in the dashboard")
+                    journey_ok, journey_msg = True, ""
+                elif cfg.get("_heal_failed"):
+                    cfg["_heal_failed"](i)
             journey_ms = int((time.monotonic() - t1) * 1000)
     except Exception as e:
         shot = await _screenshot(page)
@@ -300,6 +323,8 @@ async def run_check(browser, cfg: dict) -> dict:
 
     data = {**m, "load_ms": load_ms, "status": status, "journey_ms": journey_ms, "js_errors": js_errors[:5],
             "console_errors": console_errors[:5], "failed_requests": failed[:10], "notes": notes[:5]}
+    if heal:
+        data["heal"] = heal
     problems = []
     if not journey_ok:
         problems.append(journey_msg)
@@ -326,6 +351,17 @@ async def run_check(browser, cfg: dict) -> dict:
             summary += " · note: " + "; ".join(notes)
     return {"ok": not problems, "detail": ("; ".join(problems) if problems else summary)[:480],
             "latency_ms": load_ms, "data": data, "_shot": shot}
+
+
+async def _attach_repairs(c: dict, cfg: dict):
+    """Pending repairs patch the journey; rejected ones are never proposed again; AI is not retried for 6 h."""
+    from . import healer
+    rows = await db.select("journey_repairs", {"check_id": f"eq.{c['id']}", "status": "in.(pending,rejected)",
+                                               "select": "step_index,old_step,new_step,status"})
+    cfg["_patches"] = {r["step_index"]: r["new_step"] for r in rows if r["status"] == "pending"}
+    rejected = {(r["step_index"], json.dumps(r["old_step"], sort_keys=True)) for r in rows if r["status"] == "rejected"}
+    cfg["_can_heal"] = lambda i, st: (i, json.dumps(st, sort_keys=True)) not in rejected and healer.can_try(c["id"], i)
+    cfg["_heal_failed"] = lambda i: healer.failed_attempt(c["id"], i)
 
 
 async def _screenshot(page) -> bytes | None:
@@ -355,7 +391,16 @@ async def loop():
                                                   "select": "id,site_id,kind,name,config,interval_seconds,last_checked_at,sites(id,name,url)"})
                 for c in [r for r in rows if _due(r, now)]:
                     try:
-                        result = await run_check(browser, c["config"])
+                        cfg = dict(c["config"])
+                        if cfg.get("steps"):
+                            await _attach_repairs(c, cfg)
+                        result = await run_check(browser, cfg)
+                        heal = (result.get("data") or {}).get("heal")
+                        if heal:
+                            await db.insert("journey_repairs", {"check_id": c["id"], "site_id": c["site_id"], "step_index": heal["index"],
+                                                                "old_step": heal["old"], "new_step": heal["new"], "reason": heal["reason"]},
+                                            returning=False)
+                            await db.audit(c["site_id"], "ai", "journey.repaired", {"check": c["name"], "step": heal["index"] + 1})
                         shot = result.pop("_shot", None)
                         if shot and not result["ok"]:
                             path = f"{c['site_id']}/{c['id']}/last.jpg"

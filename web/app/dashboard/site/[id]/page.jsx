@@ -71,7 +71,7 @@ function Site() {
 
   const load = useCallback(async () => {
     const sb = supabase();
-    const [site, checks, results, incidents, agents, channels, policy, actions] = await Promise.all([
+    const [site, checks, results, incidents, agents, channels, policy, actions, repairs] = await Promise.all([
       sb.from("sites").select("*").eq("id", id).single(),
       sb.from("checks").select("*").eq("site_id", id).order("kind").order("name"),
       sb.from("check_results").select("check_id,detail,created_at").eq("site_id", id).order("created_at", { ascending: false }).limit(200),
@@ -80,6 +80,7 @@ function Site() {
       sb.from("notification_channels").select("*").eq("site_id", id).order("created_at"),
       sb.from("remediation_policies").select("*").eq("site_id", id).single(),
       sb.from("remediation_actions").select("*").eq("site_id", id).order("requested_at", { ascending: false }).limit(10),
+      sb.from("journey_repairs").select("*").eq("site_id", id).eq("status", "pending").order("created_at"),
     ]);
     if (site.error) return router.replace("/dashboard");
     const prof = await sb.from("profiles").select("locale").eq("id", (await sb.auth.getUser()).data.user?.id).single();
@@ -88,11 +89,23 @@ function Site() {
     for (const r of results.data || []) if (!latest[r.check_id]) latest[r.check_id] = r;
     setD({ site: site.data, checks: checks.data || [], latest, incidents: incidents.data || [], agents: agents.data || [],
            channels: channels.data || [], policy: policy.data, actions: (actions.data || []).filter((a) => a.status === "pending_approval"),
-           history: (actions.data || []).filter((a) => a.status !== "pending_approval") });
+           history: (actions.data || []).filter((a) => a.status !== "pending_approval"), repairs: repairs.data || [] });
   }, [id, router]);
 
   useEffect(() => { if (session) { load(); const i = setInterval(load, 20000); return () => clearInterval(i); } }, [session, load]);
 
+  const decideRepair = async (r, accept) => {
+    const sb = supabase();
+    if (accept) {
+      const c = d.checks.find((x) => x.id === r.check_id);
+      if (c?.config?.steps) {
+        const steps = [...c.config.steps]; steps[r.step_index] = r.new_step;
+        const { error } = await sb.from("checks").update({ config: { ...c.config, steps } }).eq("id", c.id);
+        if (error) return setErr(error.message);
+      }
+    }
+    await run(() => sb.from("journey_repairs").update({ status: accept ? "accepted" : "rejected", decided_at: new Date().toISOString() }).eq("id", r.id));
+  };
   const run = async (fn) => { setErr(null); const { error } = await fn(); if (error) setErr(error.message); await load(); };
 
   const connect = async () => {
@@ -239,6 +252,21 @@ function Site() {
                           {d.latest[c.id]?.detail || "—"}
                         </span>
                       </div>
+                      {d.repairs.filter((r) => r.check_id === c.id).map((r) => (
+                        <div key={r.id} className="mt-2.5 rounded-xl border border-line-strong bg-white/[.03] p-3">
+                          <p className="flex items-center gap-1.5 text-xs font-medium"><IconSparkles size={14} stroke={1.6} aria-hidden="true" />{t.app.repair.title.replace("{n}", r.step_index + 1)}</p>
+                          <div className="mt-2 space-y-1 text-xs leading-6">
+                            <p className="text-faint line-through decoration-faint/60"><StepText st={r.old_step} t={t} /></p>
+                            <p className="text-fg"><StepText st={r.new_step} t={t} /></p>
+                          </div>
+                          {r.reason && <p className="mt-1.5 text-[11px] text-muted">{r.reason}</p>}
+                          <p className="mt-1.5 text-[11px] text-faint">{t.app.repair.help}</p>
+                          <div className="mt-2.5 flex gap-2">
+                            <Button className="px-3 py-1 text-xs" onClick={() => decideRepair(r, true)}>{t.app.repair.accept}</Button>
+                            <Button variant="ghost" className="px-3 py-1 text-xs" onClick={() => decideRepair(r, false)}>{t.app.repair.reject}</Button>
+                          </div>
+                        </div>
+                      ))}
                     </div>
                     <button type="button" aria-label={t.app.deleteCheck} title={t.app.deleteCheck}
                       className="-me-1 shrink-0 rounded-full px-1.5 py-0.5 text-xs text-faint hover:text-bad"

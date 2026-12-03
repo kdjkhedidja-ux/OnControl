@@ -232,6 +232,12 @@
     },
     "profile": "Profile",
     "plan": "Plan",
-    "planFree": "Free · early access"
+    "planFree": "Free · early access",
+    "repair": {
+      "title": "AI repaired step {n}",
+      "help": "The old target was not found; with this change the journey passes. It is used until you decide.",
+      "accept": "Keep the fix",
+      "reject": "Reject"
+    }
   }
 }

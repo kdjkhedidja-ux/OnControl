@@ -232,6 +232,12 @@
     },
     "profile": "Profil",
     "plan": "Offre",
-    "planFree": "Gratuit · accès anticipé"
+    "planFree": "Gratuit · accès anticipé",
+    "repair": {
+      "title": "L’IA a réparé l’étape {n}",
+      "help": "L’ancienne cible était introuvable ; avec ce changement le parcours réussit. Il est utilisé jusqu’à votre décision.",
+      "accept": "Garder la correction",
+      "reject": "Refuser"
+    }
   }
 }
