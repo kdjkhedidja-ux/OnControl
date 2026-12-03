@@ -238,6 +238,21 @@
       "help": "L’ancienne cible était introuvable ; avec ce changement le parcours réussit. Il est utilisé jusqu’à votre décision.",
       "accept": "Garder la correction",
       "reject": "Refuser"
+    },
+    "statusPage": {
+      "title": "Page de statut",
+      "open": "Ouvrir",
+      "help": "Une page publique que vos visiteurs peuvent consulter quand quelque chose semble ne pas marcher. Elle montre uniquement les services que vous cochez, sous les noms que vous choisissez, avec leur disponibilité. Aucun détail technique n’y apparaît.",
+      "enable": "Page de statut publique",
+      "address": "Adresse",
+      "pageTitle": "Titre de la page",
+      "services": "Services affichés (renommez-les comme vos visiteurs les connaissent)",
+      "publicName": "Nom public",
+      "privacy": "Les messages d’erreur, adresses des tests, détails serveur et diagnostics IA ne sont jamais publiés.",
+      "save": "Enregistrer la page de statut",
+      "saved": "Enregistré.",
+      "taken": "Cette adresse est déjà prise. Choisissez-en une autre.",
+      "badSlug": "Utilisez 3 à 40 lettres minuscules, chiffres ou tirets."
     }
   }
 }

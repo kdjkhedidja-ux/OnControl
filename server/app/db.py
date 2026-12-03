@@ -66,3 +66,9 @@ async def upload_object(bucket: str, path: str, data: bytes, content_type: str) 
 async def delete(table: str, match: dict) -> None:
     r = await client().delete(f"/{table}", params=match, headers={"Prefer": "return=minimal"})
     r.raise_for_status()
+
+
+async def rpc(fn: str, args: dict) -> list[dict]:
+    r = await client().post(f"/rpc/{fn}", json=args)
+    r.raise_for_status()
+    return r.json()

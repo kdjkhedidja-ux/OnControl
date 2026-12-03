@@ -238,6 +238,21 @@
       "help": "The old target was not found; with this change the journey passes. It is used until you decide.",
       "accept": "Keep the fix",
       "reject": "Reject"
+    },
+    "statusPage": {
+      "title": "Status page",
+      "open": "Open",
+      "help": "A public page your visitors can check when something seems wrong. It shows only the services you tick, under the names you choose, with their availability. No technical details are ever shown.",
+      "enable": "Public status page",
+      "address": "Address",
+      "pageTitle": "Page title",
+      "services": "Services shown (rename them the way your visitors know them)",
+      "publicName": "Public name",
+      "privacy": "Error messages, check URLs, server details and AI diagnoses are never published.",
+      "save": "Save status page",
+      "saved": "Saved.",
+      "taken": "This address is already used. Choose another.",
+      "badSlug": "Use 3 to 40 lowercase letters, digits or dashes."
     }
   }
 }

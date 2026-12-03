@@ -32,6 +32,80 @@ function Screenshot({ siteId, checkId, t }) {
   );
 }
 
+const slugify = (x) => (x || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+
+/** Public status page settings: address, title and which checks visitors see (under friendly names). */
+function StatusCard({ site, checks, t, onSaved }) {
+  const s = t.app.statusPage;
+  const [f, setF] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    setF({
+      enabled: site.status_enabled, slug: site.status_slug || slugify(site.name) || "my-site", title: site.status_title || site.name,
+      pub: Object.fromEntries(checks.map((c) => [c.id, { on: !!c.public_name, name: c.public_name || c.name }])),
+    });
+  }, [site.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!f) return null;
+  const url = `https://oncontrol.app/status/${slugify(f.slug)}`;
+  const save = async (e) => {
+    e.preventDefault(); setBusy(true); setMsg(null);
+    const sb = supabase();
+    const slug = slugify(f.slug); setF((x) => ({ ...x, slug }));
+    const { error } = await sb.from("sites").update({ status_enabled: f.enabled, status_slug: slug, status_title: f.title.trim() || null }).eq("id", site.id);
+    if (error) { setBusy(false); return setMsg({ bad: true, text: error.code === "23505" ? s.taken : error.code === "23514" ? s.badSlug : error.message }); }
+    for (const c of checks) {
+      const p = f.pub[c.id]; const want = p?.on ? (p.name.trim().slice(0, 60) || c.name) : null;
+      if (want !== (c.public_name || null)) await sb.from("checks").update({ public_name: want }).eq("id", c.id);
+    }
+    setBusy(false); setMsg({ bad: false, text: s.saved }); onSaved();
+  };
+  return (
+    <Card title={s.title} action={site.status_enabled && site.status_slug ? (
+      <a href={`/status/${site.status_slug}`} target="_blank" rel="noreferrer" className="text-xs text-muted hover:text-fg">{s.open} ↗</a>) : null}>
+      <form onSubmit={save} className="space-y-3">
+        <p className="text-xs leading-relaxed text-muted">{s.help}</p>
+        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line px-3.5 py-2.5 text-sm">
+          {s.enable}
+          <input type="checkbox" className="peer sr-only" checked={f.enabled} onChange={(e) => setF({ ...f, enabled: e.target.checked })} />
+          <span className="relative h-5 w-9 shrink-0 rounded-full bg-white/15 transition-colors after:absolute after:start-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-ok peer-checked:after:translate-x-4 rtl:peer-checked:after:-translate-x-4" />
+        </label>
+        <div>
+          <p className="mb-1 text-[11px] text-faint">{s.address}</p>
+          <div className="flex items-center rounded-xl border border-line bg-white/[.03] text-sm" dir="ltr">
+            <span className="ps-3 text-faint">oncontrol.app/status/</span>
+            <input value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 40) })} required minLength={3} maxLength={40}
+              className="min-w-0 flex-1 bg-transparent py-2.5 pe-3 outline-none" aria-label={s.address} />
+          </div>
+        </div>
+        <Input value={f.title} maxLength={80} placeholder={s.pageTitle} onChange={(e) => setF({ ...f, title: e.target.value })} aria-label={s.pageTitle} />
+        <div>
+          <p className="mb-1.5 text-[11px] text-faint">{s.services}</p>
+          <ul className="space-y-1.5">
+            {checks.map((c) => {
+              const p = f.pub[c.id] || { on: false, name: c.name };
+              return (
+                <li key={c.id} className="flex items-center gap-2.5">
+                  <input type="checkbox" checked={p.on} aria-label={c.name} className="h-4 w-4 shrink-0 accent-white"
+                    onChange={(e) => setF({ ...f, pub: { ...f.pub, [c.id]: { ...p, on: e.target.checked } } })} />
+                  {p.on ? (
+                    <Input value={p.name} maxLength={60} className="py-1.5 text-xs" aria-label={s.publicName}
+                      onChange={(e) => setF({ ...f, pub: { ...f.pub, [c.id]: { ...p, name: e.target.value } } })} />
+                  ) : <span className="min-w-0 truncate text-xs text-muted">{c.name} <span className="font-mono text-[10px] uppercase text-faint">{c.kind}</span></span>}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-2 text-[11px] text-faint">{s.privacy}</p>
+        </div>
+        {msg && <p className={`text-xs ${msg.bad ? "text-bad" : "text-ok"}`}>{msg.text}</p>}
+        <Button type="submit" variant="ghost" disabled={busy} className="w-full">{s.save}</Button>
+        {f.enabled && <p className="break-all text-center font-mono text-[11px] text-faint" dir="ltr">{url}</p>}
+      </form>
+    </Card>
+  );
+}
+
 function StepText({ st, t }) {
   const j = t.app.journey;
   const code = (x) => <bdi dir="ltr" className="rounded-md bg-white/[.06] px-1.5 py-0.5 font-mono text-xs text-fg">{x}</bdi>;
@@ -462,6 +536,7 @@ function Site() {
                 )}
               </form>
             </Card>
+            <StatusCard site={d.site} checks={d.checks} t={t} onSaved={load} />
           </div>
         </div>
       </main>
