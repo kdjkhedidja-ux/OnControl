@@ -84,10 +84,10 @@ function Architecture({ a }) {
   );
 }
 
-/** Numbered steps joined by live connectors: across on wide screens, down the side on phones. */
+/** Numbered steps; a faint light slides along each card's side edges, one card after the other. */
 const BP = {
-  lg: { down: "lg:hidden", across: "hidden lg:block", card: "ps-14 lg:ps-4", dot: "absolute start-4 top-4 lg:static", head: "lg:mt-3" },
-  md: { down: "md:hidden", across: "hidden md:block", card: "ps-14 md:ps-4", dot: "absolute start-4 top-4 md:static", head: "md:mt-3" },
+  lg: { card: "ps-14 lg:ps-4", dot: "absolute start-4 top-4 lg:static", head: "lg:mt-3" },
+  md: { card: "ps-14 md:ps-4", dot: "absolute start-4 top-4 md:static", head: "md:mt-3" },
 };
 
 function Steps({ items, cols, bp = "lg" }) {
@@ -96,19 +96,12 @@ function Steps({ items, cols, bp = "lg" }) {
     <ol className={`grid gap-3 ${cols}`}>
       {items.map((s, i) => (
         <li key={i} className="relative">
-          <div className={`icard h-full rounded-2xl border border-line bg-ink p-4 ${b.card}`}>
+          <div className={`icard h-full rounded-2xl border border-line bg-ink p-4 ${b.card}`} style={{ "--d": `${i * 0.8}s` }}>
+            <span className="edge edge-s" aria-hidden="true" /><span className="edge edge-e" aria-hidden="true" />
             <span className={`z-10 flex h-7 w-7 items-center justify-center rounded-full border border-line-strong bg-ink font-mono text-xs ${b.dot}`}>{i + 1}</span>
             <p className={`text-sm font-medium ${b.head}`}>{s.h}</p>
             <p className="mt-1.5 text-xs leading-relaxed text-muted">{s.p}</p>
           </div>
-          {i < items.length - 1 && (
-            <>
-              {/* phones: a rail down the left column, from this circle to the next one */}
-              <span className={`pointer-events-none absolute start-[30px] top-[48px] -bottom-7 z-10 ${b.down}`}><span className="wire wire-v !h-full" aria-hidden="true"><span className="pkt" style={{ animationDelay: `${i * .4}s` }} /></span></span>
-              {/* wide screens: a rail across the top row, from this circle to the next card's circle */}
-              <span className={`pointer-events-none absolute -end-[28px] start-[52px] top-[30px] z-10 ${b.across}`}><span className="wire wire-h !min-w-0" aria-hidden="true"><span className="pkt" style={{ animationDelay: `${i * .4}s` }} /></span></span>
-            </>
-          )}
         </li>
       ))}
     </ol>

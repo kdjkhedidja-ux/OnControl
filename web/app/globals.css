@@ -121,3 +121,16 @@ body { background: var(--color-ink); color: var(--color-fg); font-family: var(--
   .wire::before, .wire .pkt { animation: none; }
   .wire .pkt { display: none; }
 }
+
+/* ---------- Edge shimmer: a faint light sliding along a card's two side edges ---------- */
+.edge { position: absolute; top: 0; bottom: 0; width: 1px; pointer-events: none; overflow: hidden; border-radius: 999px; }
+.edge-s { inset-inline-start: -1px; }
+.edge-e { inset-inline-end: -1px; }
+.edge::after { content: ""; position: absolute; inset-inline: 0; height: 45%; top: -45%;
+  background: linear-gradient(to bottom, transparent, rgb(255 255 255 / .75), transparent);
+  filter: drop-shadow(0 0 3px rgb(255 255 255 / .5)); opacity: 0;
+  animation: edge-slide 4.8s ease-in-out infinite; animation-delay: var(--d, 0s); }
+@keyframes edge-slide {
+  0% { top: -45%; opacity: 0 } 10% { opacity: .9 } 45% { top: 100%; opacity: .9 } 50%, 100% { top: 100%; opacity: 0 }
+}
+@media (prefers-reduced-motion: reduce) { .edge::after { animation: none; } }
