@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { I18nProvider, useI18n } from "./i18n";
 import { LangSwitch } from "./ui";
 import { SiteFooter } from "./Shell";
@@ -222,9 +222,29 @@ function Cta() {
   );
 }
 
+function DeletedNotice() {
+  const { t } = useI18n();
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("account") === "deleted") {
+      setShow(true); window.history.replaceState(null, "", "/");
+    }
+  }, []);
+  if (!show) return null;
+  return (
+    <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-2xl border border-line-strong bg-panel p-4 text-sm shadow-2xl">
+      <div className="flex items-start justify-between gap-3">
+        <span>{t.app.account.deleted}</span>
+        <button type="button" onClick={() => setShow(false)} className="text-faint hover:text-fg" aria-label="close">✕</button>
+      </div>
+    </div>
+  );
+}
+
 export default function Landing() {
   return (
     <I18nProvider>
+      <DeletedNotice />
       <Nav />
       <main>
         <Hero />

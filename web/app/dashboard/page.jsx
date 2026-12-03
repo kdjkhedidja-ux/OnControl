@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { I18nProvider, useI18n } from "../../components/i18n";
 import { AppHeader, Button, Card, Dot, Input, useSession } from "../../components/ui";
-import { supabase } from "../../lib/supabase";
+import { API_URL, supabase } from "../../lib/supabase";
+import { IconTrash } from "@tabler/icons-react";
 
 function normalizeUrl(u) {
   u = u.trim();
@@ -78,6 +79,7 @@ function Sites() {
               );
             })}
           </div>
+          <div className="space-y-4">
           <Card title={t.app.addSite}>
             <form onSubmit={add} className="space-y-3">
               <Input placeholder={t.app.siteName} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
@@ -86,9 +88,54 @@ function Sites() {
               <Button type="submit" disabled={busy} className="w-full">{busy ? t.app.adding : t.app.add}</Button>
             </form>
           </Card>
+          <DeleteAccount session={session} t={t} />
+          </div>
         </div>
       </main>
     </>
+  );
+}
+
+function DeleteAccount({ session, t }) {
+  const a = t.app.account;
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
+  const matches = email.trim().toLowerCase() === (session.user.email || "").toLowerCase();
+  const remove = async (e) => {
+    e.preventDefault();
+    if (!matches) return;
+    setBusy(true); setErr(null);
+    try {
+      const r = await fetch(`${API_URL}/account/delete`, {
+        method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm_email: email }) });
+      if (!r.ok) throw new Error();
+      await supabase().auth.signOut().catch(() => {});
+      window.location.href = "/?account=deleted";
+    } catch { setErr(a.failed); setBusy(false); }
+  };
+  if (!open) return (
+    <button type="button" onClick={() => setOpen(true)}
+      className="inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 text-xs text-faint hover:border-bad/40 hover:text-bad">
+      <IconTrash size={14} stroke={1.6} aria-hidden="true" />{a.delete}
+    </button>
+  );
+  return (
+    <Card title={a.delete} className="border-bad/30">
+      <form onSubmit={remove} className="space-y-3">
+        <p className="text-sm leading-relaxed text-muted">{a.warning}</p>
+        <p className="text-xs text-faint">{a.typeEmail} <span dir="ltr" className="font-mono text-fg">{session.user.email}</span></p>
+        <Input dir="ltr" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={session.user.email} />
+        {err && <p className="text-sm text-bad">{err}</p>}
+        <div className="flex gap-2">
+          <Button type="button" variant="ghost" className="flex-1" onClick={() => { setOpen(false); setEmail(""); }}>{t.app.cancel}</Button>
+          <button type="submit" disabled={!matches || busy}
+            className="flex-1 rounded-full bg-bad px-4 py-2 text-sm font-medium text-black disabled:opacity-40">{busy ? a.deleting : a.confirm}</button>
+        </div>
+      </form>
+    </Card>
   );
 }
 

@@ -202,6 +202,15 @@
     "hideScreenshot": "Hide screenshot",
     "noScreenshot": "No screenshot yet",
     "journeyOpening": "AI is opening your site in a real browser…",
-    "journeyPartial": "the steps that worked are below; you can save them as they are."
+    "journeyPartial": "the steps that worked are below; you can save them as they are.",
+    "account": {
+      "delete": "Delete my account",
+      "warning": "This permanently deletes your account and every site, check, result, incident, screenshot and alert channel. Installed agents stop working. This cannot be undone.",
+      "typeEmail": "To confirm, type your email:",
+      "confirm": "Delete forever",
+      "deleting": "Deleting…",
+      "failed": "Could not delete the account. Try again or write to support@oncontrol.app.",
+      "deleted": "Your account and all its data have been deleted."
+    }
   }
 }

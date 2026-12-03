@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import agents, config, install, journeys, scheduler, telegram
+from . import account, agents, config, install, journeys, scheduler, telegram
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 # httpx logs full request URLs at INFO — the Telegram bot token is part of the URL, so never log them.
@@ -30,6 +30,7 @@ app.include_router(agents.router)
 app.include_router(install.router)
 app.include_router(telegram.router)
 app.include_router(journeys.router)
+app.include_router(account.router)
 
 
 @app.get("/health")
