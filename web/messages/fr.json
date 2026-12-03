@@ -93,7 +93,9 @@
     "checkEmail": "Vérifiez votre e-mail pour confirmer le compte, puis connectez-vous.",
     "welcome": "Bon retour",
     "create": "Surveillez votre site en une minute",
-    "back": "Retour au site"
+    "back": "Retour au site",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe"
   },
   "app": {
     "sites": "Vos sites",

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { LOCALES, useI18n } from "./i18n";
-import { IconCheck, IconLogout, IconTrash, IconUser, IconWorld } from "@tabler/icons-react";
+import { IconCheck, IconEye, IconEyeOff, IconLogout, IconTrash, IconUser, IconWorld } from "@tabler/icons-react";
 import { API_URL, supabase } from "../lib/supabase";
 
 export function Logo({ href = "/" }) {
@@ -94,6 +94,22 @@ export function Button({ variant = "primary", className = "", ...p }) {
 
 export function Input(p) {
   return <input {...p} className={`w-full rounded-xl border border-line bg-white/[.03] px-3.5 py-2.5 text-sm outline-none placeholder:text-faint focus:border-white/40 ${p.className || ""}`} />;
+}
+
+/** Password field with a show/hide eye button. */
+export function PasswordInput({ className = "", ...p }) {
+  const { t } = useI18n();
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <Input {...p} type={show ? "text" : "password"} className={`pe-11 [unicode-bidi:plaintext] ${className}`} />
+      <button type="button" onClick={() => setShow((v) => !v)} aria-pressed={show}
+        aria-label={show ? t.auth.hidePassword : t.auth.showPassword} title={show ? t.auth.hidePassword : t.auth.showPassword}
+        className="absolute inset-y-0 end-0 flex w-11 items-center justify-center rounded-e-xl text-faint transition-colors hover:text-fg">
+        {show ? <IconEyeOff size={18} stroke={1.6} aria-hidden="true" /> : <IconEye size={18} stroke={1.6} aria-hidden="true" />}
+      </button>
+    </div>
+  );
 }
 
 export function Dot({ status }) {

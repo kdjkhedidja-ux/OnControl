@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { I18nProvider, useI18n } from "../../components/i18n";
-import { Button, Input, LangSwitch, Logo } from "../../components/ui";
+import { Button, Input, LangSwitch, Logo, PasswordInput } from "../../components/ui";
 import { supabase } from "../../lib/supabase";
 import { IconArrowLeft } from "@tabler/icons-react";
 
@@ -46,7 +46,7 @@ function LoginForm() {
           </div>
           {mode === "signup" && <Input placeholder={t.auth.name} value={form.name} onChange={set("name")} autoComplete="name" />}
           <Input type="email" required placeholder={t.auth.email} value={form.email} onChange={set("email")} autoComplete="email" />
-          <Input type="password" required minLength={8} placeholder={t.auth.password} value={form.password} onChange={set("password")}
+          <PasswordInput required minLength={8} placeholder={t.auth.password} value={form.password} onChange={set("password")}
             autoComplete={mode === "signin" ? "current-password" : "new-password"} />
           {msg && <p className={`text-sm ${msg.bad ? "text-bad" : "text-ok"}`}>{msg.text}</p>}
           <Button type="submit" disabled={busy} className="w-full">{mode === "signin" ? t.auth.signin : t.auth.signup}</Button>

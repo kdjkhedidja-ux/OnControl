@@ -93,7 +93,9 @@
     "checkEmail": "Check your email to confirm your account, then sign in.",
     "welcome": "Welcome back",
     "create": "Start monitoring in a minute",
-    "back": "Back to site"
+    "back": "Back to site",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "app": {
     "sites": "Your sites",
