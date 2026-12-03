@@ -59,3 +59,10 @@ body { background: var(--color-ink); color: var(--color-fg); font-family: var(--
 @media (max-width: 767px) {
   .pillar { transform: translateY(18vh); opacity: .75; animation: none; }
 }
+
+/* Thin scrollbar for scrollable panels (incidents list) */
+.scroll-panel { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .18) transparent; }
+.scroll-panel::-webkit-scrollbar { width: 6px; }
+.scroll-panel::-webkit-scrollbar-thumb { background: rgb(255 255 255 / .18); border-radius: 999px; }
+.scroll-panel::-webkit-scrollbar-track { background: transparent; }
+.scroll-panel:focus-visible { outline: 1px solid rgb(255 255 255 / .25); outline-offset: 4px; border-radius: 12px; }

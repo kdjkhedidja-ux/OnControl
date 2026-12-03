@@ -299,9 +299,10 @@ function Site() {
               </form>
             </Card>
 
-            <Card title={t.app.incidents}>
+            <Card title={<span className="flex items-center gap-2">{t.app.incidents}
+                {d.incidents.some((i) => !i.parent_id) && <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[11px] text-muted">{d.incidents.filter((i) => !i.parent_id).length}</span>}</span>}>
               {d.incidents.length === 0 ? <p className="text-sm text-muted">{t.app.noIncidents}</p> : (
-                <ul className="space-y-3">
+                <ul className="scroll-panel -me-2 max-h-[min(560px,60vh)] space-y-3 overflow-y-auto overscroll-contain pe-2" tabIndex={0} aria-label={t.app.incidents}>
                   {d.incidents.filter((i) => !i.parent_id).map((i) => (
                     <li key={i.id} className="rounded-xl border border-line p-3">
                       <div className="flex items-center justify-between gap-3">
