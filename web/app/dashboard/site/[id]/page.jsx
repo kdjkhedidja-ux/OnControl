@@ -219,7 +219,7 @@ function Site() {
     // test-account values travel in their own field: the AI only ever sees {{login}} / {{password}}
     const secrets = (api.login || api.password) ? { login: api.login || "", password: api.password || "" } : null;
     const { data, error } = await sb.from("journey_drafts").insert({ site_id: id, url: api.url, description: api.description, secrets }).select("id").single();
-    if (error) { setErr(t.app.journeyFailed); setDrafting(false); setProgress(null); return; }
+    if (error) { setErr(error.code === "P0001" ? `${t.app.journeyFailed} (${error.message})` : t.app.journeyFailed); setDrafting(false); setProgress(null); return; }
     const started = Date.now();
     while (Date.now() - started < 300000) {
       await new Promise((r) => setTimeout(r, 2000));
