@@ -18,7 +18,7 @@ function Box({ icon: Icon, title, sub, tone = "" }) {
   return (
     <div className={`flex items-start gap-3 rounded-xl border border-line bg-white/[.02] p-3.5 ${tone}`}>
       <Icon size={20} stroke={1.5} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
-      <div className="min-w-0">
+      <div className="min-w-0 break-words [hyphens:auto]">
         <p className="text-sm font-medium">{title}</p>
         {sub && <p className="mt-0.5 text-xs leading-snug text-faint">{sub}</p>}
       </div>
@@ -29,9 +29,9 @@ function Box({ icon: Icon, title, sub, tone = "" }) {
 /** Arrow that points across on wide screens and down on phones; flips in right-to-left languages. */
 function Flow({ label, back = false }) {
   return (
-    <div className="flex items-center justify-center gap-2 py-1 md:flex-col md:py-0">
-      <IconArrowDown size={16} stroke={1.6} className={`text-faint md:hidden ${back ? "rotate-180" : ""}`} aria-hidden="true" />
-      <IconArrowRight size={16} stroke={1.6} className={`hidden text-faint md:block ${back ? "rotate-180 rtl:rotate-0" : "rtl:rotate-180"}`} aria-hidden="true" />
+    <div className="flex items-center justify-center gap-2 py-1 xl:flex-col xl:py-0">
+      <IconArrowDown size={16} stroke={1.6} className={`text-faint xl:hidden ${back ? "rotate-180" : ""}`} aria-hidden="true" />
+      <IconArrowRight size={16} stroke={1.6} className={`hidden text-faint xl:block ${back ? "rotate-180 rtl:rotate-0" : "rtl:rotate-180"}`} aria-hidden="true" />
       <span className="max-w-[9rem] text-center text-[11px] leading-tight text-faint">{label}</span>
     </div>
   );
@@ -48,12 +48,12 @@ function Group({ title, children, accent = false }) {
 
 function Architecture({ a }) {
   return (
-    <div className="grid items-center gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.5fr)_auto_minmax(0,0.9fr)]">
+    <div className="grid items-center gap-3 xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.5fr)_auto_minmax(0,0.9fr)]">
       <Group title={a.infra}>
         <Box icon={IconWorld} title={a.site} sub={a.siteSub} />
         <Box icon={IconServer2} title={a.server} sub={a.serverSub} />
       </Group>
-      <div className="grid gap-4">
+      <div className="grid gap-1 xl:gap-4">
         <Flow label={a.toSite} back />
         <Flow label={a.fromAgent} />
       </div>
