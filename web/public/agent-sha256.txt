@@ -1,0 +1,3 @@
+# OnControl agent releases: <sha256>  <version>
+e00aaadfc9a9ef94e87e3a3d97e348b2ae92d26f0a83c69acac854f12ccb01b1  0.2.0
+966b02fc267f22566df2bc89467c99105a89b3deea34af88d49b02741dd0574c  0.3.0

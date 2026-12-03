@@ -118,5 +118,8 @@ async def expire_stale(max_age_minutes: int = 60):
                                             "decided_at": f"lt.{(now - timedelta(minutes=APPROVAL_TTL_MIN)).isoformat()}"},
                     {"status": "expired"})
     # handed to the agent but no result came back
-    await db.update("remediation_actions", {"status": "eq.sent", "sent_at": f"lt.{(now - timedelta(minutes=10)).isoformat()}"},
-                    {"status": "failed", "output": "no result from the agent within 10 minutes"})
+    try:
+        await db.update("remediation_actions", {"status": "eq.sent", "sent_at": f"lt.{(now - timedelta(minutes=10)).isoformat()}"},
+                        {"status": "failed", "output": "no result from the agent within 10 minutes"})
+    except httpx.HTTPStatusError:  # before the run-once migration there is no sent_at column
+        pass

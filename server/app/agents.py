@@ -4,6 +4,7 @@ import hmac
 import secrets
 from datetime import datetime, timedelta, timezone
 
+import httpx
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
 
@@ -134,8 +135,11 @@ async def heartbeat(body: HeartbeatIn, authorization: str | None = Header(None))
     # Each approved action is handed over exactly once: the update only succeeds for rows still 'approved',
     # so two heartbeats can never both receive it. Approvals older than APPROVAL_TTL are not delivered.
     fresh = (datetime.now(timezone.utc) - timedelta(minutes=APPROVAL_TTL_MIN)).isoformat()
-    sent = await db.update("remediation_actions", {"site_id": f"eq.{site['id']}", "status": "eq.approved", "decided_at": f"gt.{fresh}"},
-                           {"status": "sent", "sent_at": now_iso()})
+    match = {"site_id": f"eq.{site['id']}", "status": "eq.approved", "decided_at": f"gt.{fresh}"}
+    try:
+        sent = await db.update("remediation_actions", match, {"status": "sent", "sent_at": now_iso()})
+    except httpx.HTTPStatusError:  # database not migrated yet ('sent' unknown): old behaviour, the agent still runs once
+        sent = await db.select("remediation_actions", {**match, "select": "id,action_id,decided_at"})
     commands = [{"id": a["id"], "action_id": a["action_id"],
                  "expires_at": (datetime.fromisoformat(a.get("decided_at") or now_iso()) + timedelta(minutes=APPROVAL_TTL_MIN)).isoformat()}
                 for a in sent]

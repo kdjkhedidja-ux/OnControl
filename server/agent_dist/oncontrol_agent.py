@@ -13,7 +13,7 @@ import sys
 import time
 import urllib.request
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 CONF_DIR = "/etc/oncontrol"
 STATE = f"{CONF_DIR}/agent.json"
 ACTIONS = f"{CONF_DIR}/actions.json"
