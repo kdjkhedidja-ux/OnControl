@@ -255,6 +255,45 @@
       "badSlug": "Use 3 to 40 lowercase letters, digits or dashes.",
       "copy": "Copy",
       "copied": "Copied"
+    },
+    "billing": {
+      "title": "Plan & billing",
+      "current": "Current plan",
+      "usage": "Usage",
+      "plans": "Change plan",
+      "renews": "Renews on",
+      "freeNote": "Free forever. Upgrade any time.",
+      "comp": "Offered by OnControl",
+      "pastDue": "Payment failed — Stripe is retrying. Update your card in Manage subscription.",
+      "manage": "Manage subscription",
+      "yourPlan": "Your plan",
+      "switch": "Switch to",
+      "redirecting": "Opening Stripe…",
+      "success": "Thank you! Your plan is being activated; it appears here within a few seconds.",
+      "cancelled": "Payment cancelled. Nothing was charged.",
+      "error": "Something went wrong. Try again or write to support@oncontrol.app.",
+      "notReady": "Payments are not open yet. Come back soon.",
+      "sites": "Sites",
+      "http": "Page / API / SSL checks",
+      "browser": "Browser checks",
+      "journeys": "User journeys",
+      "legal": "Monthly subscription billed by Stripe, prices excluding VAT. Cancel anytime in Manage subscription: your plan stays active until the end of the paid month. Refund of the paid month within the legal period (14 days for EU consumers). When you move to a smaller plan, nothing is deleted: checks above the new limits are paused."
+    },
+    "limits": {
+      "sites": "Your plan allows {n} site(s).",
+      "http": "Your plan allows {n} page, API or SSL checks.",
+      "browser": "Your plan allows {n} browser check(s).",
+      "journey": "Your plan allows {n} user journey(s).",
+      "interval": "Your plan checks at most every {n} minute(s).",
+      "repair": "AI repair (Approve / Auto) is included from the Starter plan.",
+      "upgrade": "See plans"
+    },
+    "planLink": "Plan & billing",
+    "planNames": {
+      "free": "Free",
+      "starter": "Starter",
+      "pro": "Pro",
+      "business": "Business"
     }
   }
 }

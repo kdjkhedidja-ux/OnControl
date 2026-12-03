@@ -255,6 +255,45 @@
       "badSlug": "Utilisez 3 à 40 lettres minuscules, chiffres ou tirets.",
       "copy": "Copier",
       "copied": "Copié"
+    },
+    "billing": {
+      "title": "Offre et facturation",
+      "current": "Offre actuelle",
+      "usage": "Utilisation",
+      "plans": "Changer d’offre",
+      "renews": "Renouvellement le",
+      "freeNote": "Gratuit pour toujours. Passez à une offre supérieure quand vous voulez.",
+      "comp": "Offert par OnControl",
+      "pastDue": "Le paiement a échoué — Stripe réessaie. Mettez votre carte à jour dans « Gérer l’abonnement ».",
+      "manage": "Gérer l’abonnement",
+      "yourPlan": "Votre offre",
+      "switch": "Passer à",
+      "redirecting": "Ouverture de Stripe…",
+      "success": "Merci ! Votre offre s’active ; elle apparaît ici dans quelques secondes.",
+      "cancelled": "Paiement annulé. Rien n’a été débité.",
+      "error": "Un problème est survenu. Réessayez ou écrivez à support@oncontrol.app.",
+      "notReady": "Les paiements ne sont pas encore ouverts. Revenez bientôt.",
+      "sites": "Sites",
+      "http": "Tests de page / API / SSL",
+      "browser": "Tests navigateur",
+      "journeys": "Parcours utilisateur",
+      "legal": "Abonnement mensuel facturé par Stripe, prix hors TVA. Résiliable à tout moment dans « Gérer l’abonnement » : votre offre reste active jusqu’à la fin du mois payé. Remboursement du mois payé dans le délai légal (14 jours pour les consommateurs de l’UE). En passant à une offre inférieure, rien n’est supprimé : les tests au-delà des nouvelles limites sont mis en pause."
+    },
+    "limits": {
+      "sites": "Votre offre permet {n} site(s).",
+      "http": "Votre offre permet {n} tests de page, d’API ou SSL.",
+      "browser": "Votre offre permet {n} test(s) navigateur.",
+      "journey": "Votre offre permet {n} parcours utilisateur.",
+      "interval": "Votre offre vérifie au plus toutes les {n} minute(s).",
+      "repair": "La réparation par l’IA (Approuver / Auto) est incluse à partir de l’offre Starter.",
+      "upgrade": "Voir les offres"
+    },
+    "planLink": "Offre et facturation",
+    "planNames": {
+      "free": "Gratuit",
+      "starter": "Starter",
+      "pro": "Pro",
+      "business": "Business"
     }
   }
 }

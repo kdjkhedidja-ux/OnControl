@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { I18nProvider, useI18n } from "../../components/i18n";
-import { AppHeader, Button, Card, ConfirmProvider, Dot, Input, useSession } from "../../components/ui";
+import { AppHeader, Button, Card, ConfirmProvider, Dot, ErrorNote, Input, useSession } from "../../components/ui";
 import { supabase } from "../../lib/supabase";
 
 function normalizeUrl(u) {
@@ -39,11 +39,11 @@ function Sites() {
       const checks = [{ site_id: site.id, kind: "page", name: "Home page", config: { url }, interval_seconds: 300 }];
       if (url.startsWith("https://")) checks.push({ site_id: site.id, kind: "ssl", name: "SSL certificate", config: { host }, interval_seconds: 3600 });
       checks.push({ site_id: site.id, kind: "browser", name: "Home page (browser)", config: { url }, interval_seconds: 900 });
-      await sb.from("checks").insert(checks);
+      for (const c of checks) await sb.from("checks").insert(c);
       await sb.from("notification_channels").insert({ site_id: site.id, kind: "email", target: session.user.email, locale });
       setForm({ name: "", url: "" });
       await load();
-    } catch (e2) { setErr(e2.message || t.app.error); }
+    } catch (e2) { setErr(e2.code === "P0001" || /plan_limit/.test(e2.message || "") ? e2 : (e2.message || t.app.error)); }
     setBusy(false);
   };
 
@@ -83,7 +83,7 @@ function Sites() {
             <form onSubmit={add} className="space-y-3">
               <Input placeholder={t.app.siteName} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
               <Input required dir="ltr" placeholder="https://example.com" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />
-              {err && <p className="text-sm text-bad">{err}</p>}
+              <ErrorNote err={err} />
               <Button type="submit" disabled={busy} className="w-full">{busy ? t.app.adding : t.app.add}</Button>
             </form>
           </Card>

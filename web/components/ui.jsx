@@ -112,6 +112,23 @@ export function PasswordInput({ className = "", ...p }) {
   );
 }
 
+/** Turns database limit errors ("plan_limit:http", hint = the limit) into a sentence with a link to the plans. */
+export function ErrorNote({ err, className = "" }) {
+  const { t } = useI18n();
+  if (!err) return null;
+  const text = typeof err === "string" ? err : err.message || t.app.error;
+  const m = /plan_limit:(\w+)/.exec(text);
+  if (!m) return <p className={`text-sm text-bad ${className}`}>{text}</p>;
+  const hint = typeof err === "object" && err.hint ? Number(err.hint) : null;
+  const n = m[1] === "interval" && hint ? Math.round(hint / 60) : hint;
+  const sentence = (t.app.limits[m[1]] || t.app.error).replace("{n}", n ?? "");
+  return (
+    <p className={`text-sm text-bad ${className}`}>
+      {sentence} <Link href="/dashboard/billing" className="font-medium text-fg underline underline-offset-4">{t.app.limits.upgrade}</Link>
+    </p>
+  );
+}
+
 export function Dot({ status }) {
   const c = status === "ok" || status === "online" ? "bg-ok" : status === "failing" || status === "offline" ? "bg-bad" : "bg-white/30";
   return <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${c}`} />;
@@ -181,7 +198,13 @@ export function ProfileMenu() {
   const [busy, setBusy] = useState(false);
   const ref = useRef(null);
   const btn = useRef(null);
-  useEffect(() => { supabase().auth.getSession().then(({ data }) => setUser(data.session?.user || null)); }, []);
+  const [plan, setPlan] = useState("free");
+  useEffect(() => {
+    supabase().auth.getSession().then(async ({ data }) => {
+      const u = data.session?.user || null; setUser(u);
+      if (u) { const { data: p } = await supabase().from("profiles").select("plan").eq("id", u.id).single(); if (p?.plan) setPlan(p.plan); }
+    });
+  }, []);
   useEffect(() => {
     if (!open) return;
     const close = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
@@ -230,10 +253,10 @@ export function ProfileMenu() {
               <p className="truncate text-xs text-faint" dir="ltr">{email}</p>
             </div>
           </div>
-          <div className="mx-3 mb-2 flex items-center justify-between rounded-xl border border-line px-3 py-2 text-xs">
-            <span className="text-faint">{t.app.plan}</span>
-            <span className="rounded-full bg-white/10 px-2 py-0.5 font-medium">{t.app.planFree}</span>
-          </div>
+          <Link href="/dashboard/billing" role="menuitem" className="mx-3 mb-2 flex items-center justify-between rounded-xl border border-line px-3 py-2 text-xs hover:border-line-strong">
+            <span className="text-faint">{t.app.planLink}</span>
+            <span className="rounded-full bg-white/10 px-2 py-0.5 font-medium">{t.app.planNames?.[plan] || plan}</span>
+          </Link>
           <div className="my-1 h-px bg-line" />
           <button type="button" role="menuitem" onClick={signOut}
             className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-start text-sm text-muted transition-colors hover:bg-white/10 hover:text-fg">

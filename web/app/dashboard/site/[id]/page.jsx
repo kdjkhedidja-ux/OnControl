@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { I18nProvider, LOCALES, useI18n } from "../../../../components/i18n";
-import { AppHeader, Button, Card, ConfirmProvider, Dot, Dropdown, Input, LangMenu, timeAgo, useConfirm, useSession } from "../../../../components/ui";
+import { AppHeader, Button, Card, ConfirmProvider, Dot, Dropdown, ErrorNote, Input, LangMenu, timeAgo, useConfirm, useSession } from "../../../../components/ui";
 import { API_URL, supabase } from "../../../../lib/supabase";
 import { IconAlertTriangle, IconApi, IconArrowLeft, IconBrowser, IconRoute, IconPhoto, IconCopy, IconCheck, IconCornerDownRight, IconHash, IconMail, IconMessage,
   IconMessageCircle, IconSend, IconSparkles, IconWebhook, IconX } from "@tabler/icons-react";
@@ -202,7 +202,7 @@ function Site() {
     }
     await run(() => sb.from("journey_repairs").update({ status: accept ? "accepted" : "rejected", decided_at: new Date().toISOString() }).eq("id", r.id));
   };
-  const run = async (fn) => { setErr(null); const { error } = await fn(); if (error) setErr(error.message); await load(); };
+  const run = async (fn) => { setErr(null); const { error } = await fn(); if (error) setErr(/plan_limit/.test(error.message) ? error : error.message); await load(); };
 
   const connect = async () => {
     setErr(null);
@@ -309,7 +309,7 @@ function Site() {
           <Button variant="danger" onClick={async () => (await ask(t.app.confirmDelete, { detail: site.url, danger: true, confirmLabel: t.app.delete })) &&
             supabase().from("sites").delete().eq("id", id).then(() => router.replace("/dashboard"))}>{t.app.delete}</Button>
         </div>
-        {err && <p className="mb-4 rounded-xl border border-bad/30 bg-bad/10 px-4 py-2 text-sm text-bad">{err}</p>}
+        {err && <div className="mb-4 rounded-xl border border-bad/30 bg-bad/10 px-4 py-2"><ErrorNote err={err} /></div>}
 
         {d.actions.length > 0 && (
           <Card title={<span className="flex items-center gap-2"><IconAlertTriangle size={18} stroke={1.6} aria-hidden="true" />{t.app.pending}</span>} className="mb-4 border-white/30">

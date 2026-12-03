@@ -4,9 +4,9 @@ import { useI18n } from "./i18n";
 import { LangSwitch, Logo } from "./ui";
 
 export const PAGE_NAV = {
-  en: { product: "Product", terms: "Terms of use", privacy: "Privacy", cookies: "Cookies", start: "Get Started", updated: "Last updated", contents: "On this page" },
-  fr: { product: "Produit", terms: "Conditions d’utilisation", privacy: "Confidentialité", cookies: "Cookies", start: "Commencer", updated: "Dernière mise à jour", contents: "Sur cette page" },
-  ar: { product: "المنتج", terms: "شروط الاستخدام", privacy: "الخصوصية", cookies: "ملفات تعريف الارتباط", start: "ابدأ الآن", updated: "آخر تحديث", contents: "في هذه الصفحة" },
+  en: { pricing: "Pricing", product: "Product", terms: "Terms of use", privacy: "Privacy", cookies: "Cookies", start: "Get Started", updated: "Last updated", contents: "On this page" },
+  fr: { pricing: "Tarifs", product: "Produit", terms: "Conditions d’utilisation", privacy: "Confidentialité", cookies: "Cookies", start: "Commencer", updated: "Dernière mise à jour", contents: "Sur cette page" },
+  ar: { pricing: "الأسعار", product: "المنتج", terms: "شروط الاستخدام", privacy: "الخصوصية", cookies: "ملفات تعريف الارتباط", start: "ابدأ الآن", updated: "آخر تحديث", contents: "في هذه الصفحة" },
 };
 
 export function SiteNav() {
@@ -18,6 +18,7 @@ export function SiteNav() {
         <Logo />
         <div className="flex items-center gap-3">
           <Link href="/product" className="hidden text-sm text-muted hover:text-fg sm:inline">{n.product}</Link>
+          <Link href="/pricing" className="hidden text-sm text-muted hover:text-fg sm:inline">{n.pricing}</Link>
           <LangSwitch />
           <Link href="/login#signup" className="rounded-full border border-line-strong px-4 py-1.5 text-sm transition-colors hover:bg-white hover:text-black">{n.start}</Link>
         </div>
@@ -34,7 +35,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-6 py-8 text-sm text-faint md:flex-row md:items-center md:justify-between md:px-10">
         <Logo />
         <ul className="flex flex-wrap gap-x-6 gap-y-2">
-          {["product", "terms", "privacy", "cookies"].map((k) => (
+          {["product", "pricing", "terms", "privacy", "cookies"].map((k) => (
             <li key={k}><Link href={`/${k}`} className="hover:text-fg">{n[k]}</Link></li>
           ))}
         </ul>
