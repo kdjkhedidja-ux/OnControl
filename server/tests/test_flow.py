@@ -17,7 +17,7 @@ def match(row, params):
         if op == "eq" and str(rv).lower() != val.lower(): return False
         if op == "in" and rv not in val.strip("()").split(","): return False
         if op == "is" and rv is not None: return False
-        if op == "gt" and not (str(rv) > val): return False
+        if op == "gt" and not (rv is not None and str(rv) > val): return False
         if op == "lt" and not (rv and str(rv) < val): return False
     return True
 
@@ -41,7 +41,7 @@ async def insert(t, rows, returning=True):
         if t == "incidents":
             r.setdefault("status", "open"); r.setdefault("parent_id", None); r.setdefault("last_alert_at", None)
             r.setdefault("started_at", __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat())
-        if t == "agent_enrollments": r.setdefault("used_at", None); r.setdefault("expires_at", "9999")
+        if t in ("agent_enrollments", "telegram_link_codes"): r.setdefault("used_at", None); r.setdefault("expires_at", "9999")
         S[t].append(r); out.append(r)
     return out
 async def update(t, m, vals):
@@ -89,9 +89,13 @@ print("enrollment ✔ one-time token, bad key rejected")
 # 3) heartbeat: nginx fails -> incident; then recovers -> resolved
 c.post("/agent/heartbeat", json={"results": [{"kind": "service", "name": "nginx", "ok": False, "detail": "inactive"}]}, headers=auth)
 assert SENT[-1] == ("down", "nginx", "inactive")
-S["remediation_actions"].append({"id": "a1", "site_id": "site-1", "action_id": "restart_nginx", "status": "approved"})
+S["remediation_actions"].append({"id": "a1", "site_id": "site-1", "action_id": "restart_nginx", "status": "approved",
+                                 "decided_at": __import__("app.agents", fromlist=["now_iso"]).now_iso()})
 hb = c.post("/agent/heartbeat", json={"results": [{"kind": "service", "name": "nginx", "ok": True, "detail": "active"}]}, headers=auth).json()
-assert SENT[-1][0] == "up" and hb["commands"][0]["action_id"] == "restart_nginx"
+assert SENT[-1][0] == "up" and hb["commands"][0]["action_id"] == "restart_nginx" and hb["commands"][0]["expires_at"]
+assert S["remediation_actions"][0]["status"] == "sent"
+hb2 = c.post("/agent/heartbeat", json={"results": []}, headers=auth).json()
+assert hb2["commands"] == [], "an action is handed to the agent only once"
 assert c.post("/agent/action-result", json={"id": "a1", "success": True, "output": "ok"}, headers=auth).json()["ok"]
 assert S["remediation_actions"][0]["status"] == "executed"
 print("heartbeat ✔ incident opened+resolved, approved action delivered and reported")

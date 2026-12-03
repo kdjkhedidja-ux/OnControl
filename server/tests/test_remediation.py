@@ -53,7 +53,8 @@ print("3 ✔ executed → 'fix applied' sent → incident resolved")
 # 4) auto mode queues immediately; monitor mode does nothing; AI 'null' does nothing
 F.S["remediation_policies"][0]["mode"] = "auto"
 c.post("/agent/heartbeat", json={"results": [{"kind": "service", "name": "nginx", "ok": False, "detail": "inactive"}], "actions": ACT}, headers=auth)
-assert F.S["remediation_actions"][-1]["status"] == "approved" and F.S["remediation_actions"][-1]["decided_via"] == "auto"
+# auto mode: approved and, the agent being online in this same heartbeat, handed over at once
+assert F.S["remediation_actions"][-1]["status"] in ("approved", "sent") and F.S["remediation_actions"][-1]["decided_via"] == "auto"
 c.post("/agent/heartbeat", json={"results": [{"kind": "service", "name": "nginx", "ok": True}], "actions": ACT}, headers=auth)
 n = len(F.S["remediation_actions"]); F.S["remediation_policies"][0]["mode"] = "monitor"
 c.post("/agent/heartbeat", json={"results": [{"kind": "service", "name": "nginx", "ok": False}], "actions": ACT}, headers=auth)

@@ -17,6 +17,7 @@ VERSION = "0.2.0"
 CONF_DIR = "/etc/oncontrol"
 STATE = f"{CONF_DIR}/agent.json"
 ACTIONS = f"{CONF_DIR}/actions.json"
+DONE = f"{CONF_DIR}/done.json"   # ids of commands already run: a command never runs twice
 KNOWN_SERVICES = ["nginx", "apache2", "httpd", "mysql", "mariadb", "postgresql", "redis-server", "redis",
                   "docker", "php-fpm", "php7.4-fpm", "php8.0-fpm", "php8.1-fpm", "php8.2-fpm", "php8.3-fpm",
                   "php8.4-fpm", "mongod", "memcached", "supervisor", "pm2-root"]
@@ -99,10 +100,39 @@ def enroll(api, token):
     print(f"Enrolled as agent {out['agent_id']}")
 
 
+def _load_done():
+    try:
+        with open(DONE) as f:
+            return list(json.load(f))
+    except (OSError, ValueError):
+        return []
+
+
+def _mark_done(done, cid):
+    done.append(cid)
+    del done[:-500]
+    tmp = DONE + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(done, f)
+    os.replace(tmp, DONE)
+
+
+def _expired(cmd):
+    exp = cmd.get("expires_at")
+    if not exp:
+        return False
+    try:
+        from datetime import datetime, timezone
+        return datetime.fromisoformat(exp.replace("Z", "+00:00")) < datetime.now(timezone.utc)
+    except ValueError:
+        return True
+
+
 def run():
     with open(STATE) as f:
         st = json.load(f)
     auth = f"{st['agent_id']}.{st['key']}"
+    done = _load_done()
     while True:
         try:
             allowed = json.load(open(ACTIONS)) if os.path.exists(ACTIONS) else {}
@@ -110,9 +140,16 @@ def run():
                          {"results": collect(), "version": VERSION, "actions": allowed}, auth)
             for cmd in reply.get("commands", []):
                 action = cmd.get("action_id")
+                if cmd.get("id") in done:  # already run once: never again, whatever the server says
+                    continue
+                _mark_done(done, cmd["id"])  # recorded BEFORE running, so a crash cannot lead to a second run
                 if action not in allowed:  # the local allowlist is the final authority
                     post(st["api"], "/agent/action-result",
                          {"id": cmd["id"], "success": False, "output": "not in local allowlist"}, auth)
+                    continue
+                if _expired(cmd):
+                    post(st["api"], "/agent/action-result",
+                         {"id": cmd["id"], "success": False, "output": "approval expired"}, auth)
                     continue
                 code, out = sh(allowed[action], timeout=120)
                 post(st["api"], "/agent/action-result", {"id": cmd["id"], "success": code == 0, "output": out[-1500:]}, auth)
