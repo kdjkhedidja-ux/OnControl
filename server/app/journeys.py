@@ -36,6 +36,7 @@ PAYMENT = re.compile(
     r"buy\s+now|submit\s+(order|payment)|checkout\s+now|payer|commander|valider\s+(la\s+)?commande|confirmer\s+(la\s+)?commande|"
     r"proc[ée]der\s+au\s+paiement)\b|ادفع|إتمام\s*الشراء|إتمام\s*الطلب|تأكيد\s*الطلب|اشتر\s*الآن",
     re.I)
+CARD_FIELD = re.compile(r"(card.?num|card number|cc.?(num|exp|csc)|\bcvc\b|\bcvv|security code|expir|\biban\b|num[ée]ro de carte|رقم البطاقة|cc-number|cc-csc|cc-exp)", re.I)
 PAYMENT_MSG = "OnControl never clicks a final payment or order button; end the journey on the checkout page with an expect_text"
 
 
@@ -80,6 +81,8 @@ def validate_steps(steps) -> list[dict]:
                 raise ValueError(f"{a} needs a target")
             if a == "click" and PAYMENT.search(t):
                 raise ValueError(f"{PAYMENT_MSG} (step '{t[:40]}')")
+            if a == "fill" and CARD_FIELD.search(t):
+                raise ValueError(f"journeys never type card details (step '{t[:40]}')")
             step = {"action": a, "target": t[:200]}
             if a == "fill":
                 step["value"] = str(s.get("value", ""))[:500]

@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 import httpx
 
 from . import config, db
+from . import paywall
 from . import redact
 from .browser_worker import UA, _literal_private, host_problem, run_steps
 from .journeys import MAX_STEPS, describe, normalize, validate_steps
@@ -130,6 +131,7 @@ async def explore(browser, url: str, goal: str, progress=None, model: str | None
         else:
             await route.continue_()
     await page.route("**/*", guard)
+    await paywall.install(page)   # the recording AI cannot pay or place an order either
     steps: list[dict] = []
     fails = 0
     try:

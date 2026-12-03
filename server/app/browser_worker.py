@@ -17,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 
 from . import config, db, incidents
+from . import paywall
 from .journeys import describe, validate_steps
 
 log = logging.getLogger("oncontrol.browser")
@@ -191,6 +192,7 @@ async def run_steps(page, steps: list[dict], notes: list | None = None, state: d
         if state is not None:
             state["failed"] = n - 1
         try:
+            await paywall.check(page)   # a payment the previous step triggered asynchronously (fetch, timers)
             a = st["action"]
             if a == "goto":
                 problem = await asyncio.to_thread(host_problem, urlparse(st["url"]).hostname)
@@ -201,11 +203,13 @@ async def run_steps(page, steps: list[dict], notes: list | None = None, state: d
                 note = await smart_click(page, st["target"])
                 if note:
                     notes.append(f"step {n}: {note}")
+                await paywall.check(page)
                 await page.wait_for_load_state("load", timeout=15000)
             elif a == "fill":
                 await (await locate(page, st["target"], field=True)).fill(st["value"], timeout=10000)
             elif a == "press":
                 await page.keyboard.press(st["key"])
+                await paywall.check(page)
                 await page.wait_for_load_state("load", timeout=15000)
             elif a == "expect_text":
                 await page.get_by_text(st["text"], exact=False).first.wait_for(state="visible", timeout=10000)
@@ -222,6 +226,12 @@ async def run_steps(page, steps: list[dict], notes: list | None = None, state: d
             if "Timeout" in type(e).__name__ or "Timeout" in msg:
                 msg = "timed out"
             return False, f"Step {n} ({describe(st)}): {msg[:120]}{await snapshot(page)}"
+    try:  # anything the last step fired late
+        if steps and steps[-1]["action"] in ("click", "press"):
+            await page.wait_for_timeout(400)
+        await paywall.check(page)
+    except PermissionError as e:
+        return False, f"Step {len(steps)} ({describe(steps[-1])}): {e}"
     if state is not None:
         state["failed"] = None
     return True, ""
@@ -275,6 +285,7 @@ async def run_check(browser, cfg: dict) -> dict:
         else:
             await route.continue_()
     await page.route("**/*", guard)
+    await paywall.install(page)   # journeys never pay or place an order
     await page.add_init_script(INIT_JS)
 
     try:
