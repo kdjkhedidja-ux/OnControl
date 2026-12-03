@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { LOCALES, useI18n } from "./i18n";
-import { IconCheck, IconLogout, IconTrash, IconUser } from "@tabler/icons-react";
+import { IconCheck, IconLogout, IconTrash, IconUser, IconWorld } from "@tabler/icons-react";
 import { API_URL, supabase } from "../lib/supabase";
 
 export function Logo({ href = "/" }) {
@@ -30,7 +30,7 @@ async function saveAlertLanguage(locale) {
 }
 
 /** The one dropdown used across the site: a pill/field button with the list anchored under it. */
-export function Dropdown({ value, options, onChange, label, small = false, full = false, placeholder = "—", mono = false }) {
+export function Dropdown({ value, options, onChange, label, small = false, full = false, placeholder = "—", mono = false, mobileIcon = null }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const btn = useRef(null);
@@ -49,8 +49,9 @@ export function Dropdown({ value, options, onChange, label, small = false, full 
     <div ref={ref} className={`relative ${full ? "w-full" : ""}`}>
       <button ref={btn} type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={label}
         onClick={() => setOpen((o) => !o)}
-        className={`rounded-full border border-line-strong font-medium transition-colors hover:bg-white hover:text-black ${size} ${full ? "w-full text-start" : ""} ${mono ? "font-mono" : ""} ${open ? "bg-white text-black" : ""} ${current ? "" : "text-muted"}`}>
-        <span className="inline-flex items-center gap-2.5" dir={current?.dir || (mono ? "ltr" : undefined)}>
+        className={`rounded-full border border-line-strong font-medium transition-colors hover:bg-white hover:text-black ${size} ${full ? "w-full text-start" : ""} ${mono ? "font-mono" : ""} ${open ? "bg-white text-black" : ""} ${current ? "" : "text-muted"} ${mobileIcon ? "inline-flex items-center" : ""}`}>
+        {mobileIcon && <span className="sm:hidden"><mobileIcon.type size={16} stroke={1.7} aria-hidden="true" /></span>}
+        <span className={`items-center gap-2.5 ${mobileIcon ? "hidden sm:inline-flex" : "inline-flex"}`} dir={current?.dir || (mono ? "ltr" : undefined)}>
           {current?.icon && <current.icon size={18} stroke={1.6} aria-hidden="true" />}{current ? current.label : placeholder}
         </span>
       </button>
@@ -74,13 +75,13 @@ export function Dropdown({ value, options, onChange, label, small = false, full 
 
 const LANG_OPTIONS = Object.entries(LOCALES).map(([k, v]) => ({ value: k, label: v.label, dir: v.dir }));
 
-export function LangMenu({ value, onChange, label, small = false }) {
-  return <Dropdown value={value} options={LANG_OPTIONS} onChange={onChange} label={label} small={small} />;
+export function LangMenu({ value, onChange, label, small = false, mobileIcon = null }) {
+  return <Dropdown value={value} options={LANG_OPTIONS} onChange={onChange} label={label} small={small} mobileIcon={mobileIcon} />;
 }
 
 export function LangSwitch() {
   const { locale, setLocale, t } = useI18n();
-  return <LangMenu value={locale} label={t.nav.language} onChange={(v) => { setLocale(v); saveAlertLanguage(v); }} />;
+  return <LangMenu value={locale} label={t.nav.language} mobileIcon={{ type: IconWorld }} onChange={(v) => { setLocale(v); saveAlertLanguage(v); }} />;
 }
 
 export function Button({ variant = "primary", className = "", ...p }) {

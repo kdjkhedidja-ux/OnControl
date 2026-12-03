@@ -33,16 +33,10 @@ function Logo() {
 
 function Nav() {
   const { t } = useI18n();
-  const links = [["product", "/product"], ["pricing", "#pricing"], ["docs", "#how"], ["faq", "#levels"]];
   return (
     <header className="absolute inset-x-0 top-0 z-20">
       <nav className="mx-auto flex max-w-[1440px] items-center justify-between px-6 py-5 md:px-10">
         <Logo />
-        <ul className="hidden items-center gap-10 text-sm text-muted md:flex">
-          {links.map(([k, href]) => (
-            <li key={k}><a href={href} className="hover:text-fg transition-colors">{t.nav[k]}</a></li>
-          ))}
-        </ul>
         <div className="flex items-center gap-3">
           <LangSwitch />
           <a href="/login#signup" className="rounded-full border border-line-strong px-4 py-1.5 text-sm hover:bg-white hover:text-black transition-colors">
