@@ -28,7 +28,7 @@ const FOOTER_GROUPS = [
 export function MobileMenu({ labels }) {
   const { locale } = useI18n();
   return (
-    <details className="relative lg:hidden">
+    <details className="relative min-[980px]:hidden">
       <summary aria-label={labels.menu} className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full border border-line-strong text-muted transition-colors hover:bg-white hover:text-black [&::-webkit-details-marker]:hidden">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
       </summary>
