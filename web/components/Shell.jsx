@@ -49,8 +49,8 @@ export function SiteNav() {
   const n = PAGE_NAV[locale] || PAGE_NAV.en;
   return (
     <header className="relative border-b border-line">
-      <nav className="mx-auto flex max-w-[1240px] items-center justify-between gap-3 px-5 py-5 md:px-10 lg:justify-end">
-        <div className="contents lg:hidden"><Logo href={localizedPath("/", locale)} /></div>
+      <nav className="mx-auto flex max-w-[1240px] items-center justify-between gap-3 px-5 py-5 md:px-10">
+        <Logo href={localizedPath("/", locale)} />
         <div className="flex items-center gap-2">
           <LangSwitch />
           <Link href="/login#signup" className="hidden rounded-full border border-line-strong px-4 py-1.5 text-sm transition-colors hover:bg-white hover:text-black sm:inline-flex">{n.start}</Link>

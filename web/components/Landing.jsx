@@ -49,8 +49,8 @@ function Nav() {
   const n = PAGE_NAV[locale] || PAGE_NAV.en;
   return (
     <header className="absolute inset-x-0 top-0 z-20">
-      <nav className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-6 py-5 md:px-10 lg:justify-end">
-        <div className="contents lg:hidden"><Logo href={localizedPath("/", locale)} /></div>
+      <nav className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-6 py-5 md:px-10">
+        <Logo href={localizedPath("/", locale)} />
         <div className="flex items-center gap-3">
           <LangSwitch />
           <a href="/login#signup" className="hidden rounded-full border border-line-strong px-4 py-1.5 text-sm hover:bg-white hover:text-black transition-colors sm:inline-flex">
