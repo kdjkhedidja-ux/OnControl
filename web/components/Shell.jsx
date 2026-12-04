@@ -49,11 +49,8 @@ export function SiteNav() {
   const n = PAGE_NAV[locale] || PAGE_NAV.en;
   return (
     <header className="relative border-b border-line">
-      <nav className="mx-auto flex max-w-[1240px] items-center justify-between gap-3 px-5 py-5 md:px-10">
-        <Logo href={localizedPath("/", locale)} />
-        <div className="hidden items-center gap-5 text-sm text-muted lg:flex xl:gap-6">
-          {PUBLIC_LINKS.map(([k, href]) => <Link key={k} href={localeHref(href, locale)} className="hover:text-fg">{n[k]}</Link>)}
-        </div>
+      <nav className="mx-auto flex max-w-[1240px] items-center justify-between gap-3 px-5 py-5 md:px-10 lg:justify-end">
+        <div className="contents lg:hidden"><Logo href={localizedPath("/", locale)} /></div>
         <div className="flex items-center gap-2">
           <LangSwitch />
           <Link href="/login#signup" className="hidden rounded-full border border-line-strong px-4 py-1.5 text-sm transition-colors hover:bg-white hover:text-black sm:inline-flex">{n.start}</Link>
@@ -70,10 +67,10 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-line">
       <div className="mx-auto max-w-[1240px] px-6 py-12 md:px-10 md:py-16">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.25fr_repeat(4,minmax(0,1fr))] lg:gap-8">
-          <div className="max-w-xs">
-            <Logo href={localizedPath("/", locale)} />
-            <p className="mt-6 text-xs uppercase tracking-wider text-faint">{n.support}</p>
+        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.25fr_repeat(4,minmax(0,1fr))] lg:items-start lg:gap-8">
+          <div className="max-w-xs lg:flex lg:flex-col">
+            <div className="contents lg:block lg:mt-4"><Logo href={localizedPath("/", locale)} /></div>
+            <p className="mt-6 text-xs uppercase tracking-wider text-faint lg:order-first lg:mt-0 lg:min-h-8 lg:leading-4 lg:font-medium lg:text-fg/70">{n.support}</p>
             <a href="mailto:support@oncontrol.app" className="mt-2 inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-fg" dir="ltr">
               <IconMail size={15} stroke={1.7} aria-hidden="true" />support@oncontrol.app
             </a>
@@ -81,7 +78,7 @@ export function SiteFooter() {
           </div>
           {FOOTER_GROUPS.map((group) => (
             <nav key={group.key} aria-label={n[group.key]}>
-              <h2 className="text-xs font-medium uppercase tracking-wider text-fg/70">{n[group.key]}</h2>
+              <h2 className="text-xs font-medium uppercase tracking-wider text-fg/70 lg:min-h-8 lg:leading-4">{n[group.key]}</h2>
               <ul className="mt-4 space-y-2.5 text-sm">
                 {group.links.map(([key, href]) => (
                   <li key={key}>
