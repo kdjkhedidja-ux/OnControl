@@ -67,10 +67,10 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-line">
       <div className="mx-auto max-w-[1240px] px-6 py-12 md:px-10 md:py-16">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.25fr_repeat(4,minmax(0,1fr))] lg:items-start lg:gap-8">
-          <div className="max-w-xs lg:flex lg:flex-col">
-            <div className="contents lg:block lg:mt-4"><Logo href={localizedPath("/", locale)} /></div>
-            <p className="mt-6 text-xs uppercase tracking-wider text-faint lg:order-first lg:mt-0 lg:min-h-8 lg:leading-4 lg:font-medium lg:text-fg/70">{n.support}</p>
+        <div className="grid gap-10 md:max-[979px]:grid-cols-2 min-[980px]:grid-cols-[1.25fr_repeat(4,minmax(0,1fr))] min-[980px]:items-start min-[980px]:gap-8">
+          <div className="max-w-xs min-[980px]:flex min-[980px]:flex-col">
+            <div className="contents min-[980px]:block min-[980px]:mt-4"><Logo href={localizedPath("/", locale)} /></div>
+            <p className="mt-6 text-xs uppercase tracking-wider text-faint min-[980px]:order-first min-[980px]:mt-0 min-[980px]:min-h-8 min-[980px]:leading-4 min-[980px]:font-medium min-[980px]:text-fg/70">{n.support}</p>
             <a href="mailto:support@oncontrol.app" className="mt-2 inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-fg" dir="ltr">
               <IconMail size={15} stroke={1.7} aria-hidden="true" />support@oncontrol.app
             </a>
@@ -78,7 +78,7 @@ export function SiteFooter() {
           </div>
           {FOOTER_GROUPS.map((group) => (
             <nav key={group.key} aria-label={n[group.key]}>
-              <h2 className="text-xs font-medium uppercase tracking-wider text-fg/70 lg:min-h-8 lg:leading-4">{n[group.key]}</h2>
+              <h2 className="text-xs font-medium uppercase tracking-wider text-fg/70 min-[980px]:min-h-8 min-[980px]:leading-4">{n[group.key]}</h2>
               <ul className="mt-4 space-y-2.5 text-sm">
                 {group.links.map(([key, href]) => (
                   <li key={key}>
