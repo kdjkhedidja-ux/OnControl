@@ -3,10 +3,12 @@ import Link from "next/link";
 import { IconArrowRight } from "@tabler/icons-react";
 import { I18nProvider, useI18n } from "../components/i18n";
 import { SiteFooter, SiteNav } from "../components/Shell";
+import { usePageMeta } from "../components/usePageMeta";
 import { NOT_FOUND } from "../content/notFound";
 
 function Inner() {
   const { locale } = useI18n();
+  usePageMeta("notFound");
   const c = NOT_FOUND[locale] || NOT_FOUND.en;
   return (
     <div className="min-h-screen">

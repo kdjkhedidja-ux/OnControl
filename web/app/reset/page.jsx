@@ -4,11 +4,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { I18nProvider, useI18n } from "../../components/i18n";
 import { Button, LangSwitch, Logo, PasswordInput } from "../../components/ui";
+import { usePageMeta } from "../../components/usePageMeta";
 import { supabase } from "../../lib/supabase";
 
 /** Landing page of the "reset password" email: the link signs the user in for recovery, then they set a new password. */
 function Reset() {
   const { t } = useI18n();
+  usePageMeta("reset");
   const router = useRouter();
   const [state, setState] = useState("checking"); // checking | ready | invalid | saved
   const [pw, setPw] = useState({ a: "", b: "" });

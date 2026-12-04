@@ -112,7 +112,11 @@
     "saved": "Mot de passe mis à jour. Ouverture du tableau de bord…",
     "linkInvalid": "Ce lien est invalide ou a expiré. Demandez-en un nouveau.",
     "askNew": "Demander un nouveau lien",
-    "checking": "Vérification du lien…"
+    "checking": "Vérification du lien…",
+    "agreeTo": "J’ai lu et j’accepte les",
+    "and": "et la",
+    "terms": "Conditions d’utilisation",
+    "privacy": "Politique de confidentialité"
   },
   "app": {
     "sites": "Vos sites",

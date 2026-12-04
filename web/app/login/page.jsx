@@ -4,14 +4,17 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { I18nProvider, useI18n } from "../../components/i18n";
 import { Button, Input, LangSwitch, Logo, PasswordInput } from "../../components/ui";
+import { usePageMeta } from "../../components/usePageMeta";
 import { supabase } from "../../lib/supabase";
 import { IconArrowLeft } from "@tabler/icons-react";
 
 function LoginForm() {
   const { t, locale } = useI18n();
+  usePageMeta("login");
   const router = useRouter();
   const [mode, setMode] = useState("signin");
   const [form, setForm] = useState({ email: "", password: "", name: "" });
+  const [consent, setConsent] = useState(false);
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -19,6 +22,8 @@ function LoginForm() {
     if (typeof window !== "undefined" && window.location.hash.includes("signup")) setMode("signup");
     supabase().auth.getSession().then(({ data }) => { if (data.session) router.replace("/dashboard"); });
   }, [router]);
+
+  useEffect(() => { setConsent(false); }, [mode]);
 
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setMsg(null);
@@ -63,8 +68,25 @@ function LoginForm() {
               <button type="button" className="text-muted hover:text-fg" onClick={() => { setMode("forgot"); setMsg(null); }}>{t.auth.forgot}</button>
             </p>
           )}
+          {mode === "signup" && (
+            <label className="flex items-start gap-2 text-xs leading-relaxed text-muted">
+              <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-white" />
+              <span>
+                {t.auth.agreeTo}{" "}
+                <Link href="/terms" className="text-fg underline underline-offset-2 hover:no-underline">{t.auth.terms}</Link>{" "}
+                {t.auth.and}{" "}
+                <Link href="/privacy" className="text-fg underline underline-offset-2 hover:no-underline">{t.auth.privacy}</Link>.
+              </span>
+            </label>
+          )}
           {msg && <p className={`text-sm ${msg.bad ? "text-bad" : "text-ok"}`}>{msg.text}</p>}
           <Button type="submit" disabled={busy} className="w-full">{mode === "signin" ? t.auth.signin : mode === "forgot" ? t.auth.sendReset : t.auth.signup}</Button>
+          {mode !== "signup" && (
+            <p className="text-center text-xs text-faint">
+              <Link href="/terms" className="hover:text-muted">{t.auth.terms}</Link>{" · "}
+              <Link href="/privacy" className="hover:text-muted">{t.auth.privacy}</Link>
+            </p>
+          )}
           {mode === "forgot" ? (
             <p className="text-center text-sm">
               <button type="button" className="text-fg underline-offset-4 hover:underline" onClick={() => { setMode("signin"); setMsg(null); }}>{t.auth.backToSignin}</button>

@@ -5,6 +5,7 @@ import { useInteractive } from "./Motion";
 import { I18nProvider, useI18n } from "./i18n";
 import { LangSwitch } from "./ui";
 import { MobileMenu, PAGE_NAV, SiteFooter } from "./Shell";
+import { usePageMeta } from "./usePageMeta";
 import { IconApi, IconArrowRight, IconBrowser, IconServer2, IconSparkles } from "@tabler/icons-react";
 
 function DemoButton({ t }) {
@@ -251,11 +252,13 @@ function DeletedNotice() {
 }
 
 function Effects() { useInteractive(); return null; }
+function HomeMeta() { usePageMeta("home"); return null; }
 
 export default function Landing() {
   return (
     <I18nProvider>
       <Effects />
+      <HomeMeta />
       <DeletedNotice />
       <Nav />
       <main>

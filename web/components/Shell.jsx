@@ -1,19 +1,27 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { IconMail } from "@tabler/icons-react";
 import { useI18n } from "./i18n";
 import { useInteractive } from "./Motion";
 import { LangSwitch, Logo } from "./ui";
 
 export const PAGE_NAV = {
-  en: { features: "Features", product: "Product", pricing: "Pricing", docs: "Docs", faq: "FAQ", about: "About", contact: "Contact", terms: "Terms of use", privacy: "Privacy", cookies: "Cookies", start: "Get Started", menu: "Menu", updated: "Last updated", contents: "On this page" },
-  fr: { features: "Fonctionnalités", product: "Produit", pricing: "Tarifs", docs: "Docs", faq: "FAQ", about: "À propos", contact: "Contact", terms: "Conditions d’utilisation", privacy: "Confidentialité", cookies: "Cookies", start: "Commencer", menu: "Menu", updated: "Dernière mise à jour", contents: "Sur cette page" },
-  ar: { features: "المزايا", product: "المنتج", pricing: "الأسعار", docs: "الدليل", faq: "الأسئلة الشائعة", about: "حول", contact: "التواصل", terms: "شروط الاستخدام", privacy: "الخصوصية", cookies: "ملفات تعريف الارتباط", start: "ابدأ الآن", menu: "القائمة", updated: "آخر تحديث", contents: "في هذه الصفحة" },
+  en: { features: "Features", product: "Product", pricing: "Pricing", docs: "Docs", faq: "FAQ", about: "About", contact: "Contact", terms: "Terms of use", privacy: "Privacy", cookies: "Cookies", start: "Get Started", menu: "Menu", updated: "Last updated", contents: "On this page", groupProduct: "Product", groupCompany: "Company", groupResources: "Resources", groupLegal: "Legal", demo: "View Demo", support: "Support" },
+  fr: { features: "Fonctionnalités", product: "Produit", pricing: "Tarifs", docs: "Docs", faq: "FAQ", about: "À propos", contact: "Contact", terms: "Conditions d’utilisation", privacy: "Confidentialité", cookies: "Cookies", start: "Commencer", menu: "Menu", updated: "Dernière mise à jour", contents: "Sur cette page", groupProduct: "Produit", groupCompany: "Entreprise", groupResources: "Ressources", groupLegal: "Informations légales", demo: "Voir la démo", support: "Support" },
+  ar: { features: "المزايا", product: "المنتج", pricing: "الأسعار", docs: "الدليل", faq: "الأسئلة الشائعة", about: "حول", contact: "التواصل", terms: "شروط الاستخدام", privacy: "الخصوصية", cookies: "ملفات تعريف الارتباط", start: "ابدأ الآن", menu: "القائمة", updated: "آخر تحديث", contents: "في هذه الصفحة", groupProduct: "المنتج", groupCompany: "الشركة", groupResources: "الموارد", groupLegal: "المعلومات القانونية", demo: "شاهد العرض", support: "الدعم" },
 };
 
 const PUBLIC_LINKS = [
   ["features", "/features"], ["product", "/product"], ["pricing", "/pricing"],
   ["docs", "/docs"], ["faq", "/faq"], ["about", "/about"], ["contact", "/contact"],
+];
+
+const FOOTER_GROUPS = [
+  { key: "groupProduct", links: [["product", "/product"], ["features", "/features"], ["pricing", "/pricing"], ["docs", "/docs"]] },
+  { key: "groupCompany", links: [["about", "/about"], ["contact", "/contact"]] },
+  { key: "groupResources", links: [["faq", "/faq"], ["demo", "https://oncontrol.app/demo/oncontrol-demo-desktop.mp4"]] },
+  { key: "groupLegal", links: [["privacy", "/privacy"], ["terms", "/terms"], ["cookies", "/cookies"]] },
 ];
 
 export function MobileMenu({ labels }) {
@@ -59,14 +67,33 @@ export function SiteFooter() {
   const n = PAGE_NAV[locale] || PAGE_NAV.en;
   return (
     <footer className="border-t border-line">
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-6 py-8 text-sm text-faint md:flex-row md:items-center md:justify-between md:px-10">
-        <Logo />
-        <ul className="flex flex-wrap gap-x-6 gap-y-2">
-          {["features", "product", "pricing", "docs", "faq", "about", "contact", "terms", "privacy", "cookies"].map((k) => (
-            <li key={k}><Link href={`/${k}`} className="hover:text-fg">{n[k]}</Link></li>
+      <div className="mx-auto max-w-[1240px] px-6 py-12 md:px-10 md:py-16">
+        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.25fr_repeat(4,minmax(0,1fr))] lg:gap-8">
+          <div className="max-w-xs">
+            <Logo />
+            <p className="mt-6 text-xs uppercase tracking-wider text-faint">{n.support}</p>
+            <a href="mailto:support@oncontrol.app" className="mt-2 inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-fg" dir="ltr">
+              <IconMail size={15} stroke={1.7} aria-hidden="true" />support@oncontrol.app
+            </a>
+            <p className="mt-6 text-xs leading-relaxed text-faint">© {new Date().getFullYear()} OnControl. {t.footer.rights}</p>
+          </div>
+          {FOOTER_GROUPS.map((group) => (
+            <nav key={group.key} aria-label={n[group.key]}>
+              <h2 className="text-xs font-medium uppercase tracking-wider text-fg/70">{n[group.key]}</h2>
+              <ul className="mt-4 space-y-2.5 text-sm">
+                {group.links.map(([key, href]) => (
+                  <li key={key}>
+                    {href.startsWith("http") ? (
+                      <a href={href} className="text-muted transition-colors hover:text-fg">{n[key]}</a>
+                    ) : (
+                      <Link href={href} className="text-muted transition-colors hover:text-fg">{n[key]}</Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </nav>
           ))}
-        </ul>
-        <span>© {new Date().getFullYear()} OnControl. {t.footer.rights}</span>
+        </div>
       </div>
     </footer>
   );

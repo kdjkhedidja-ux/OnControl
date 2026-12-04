@@ -8,6 +8,7 @@ import {
 import { DEMO } from "../content/demo";
 import { I18nProvider, useI18n } from "./i18n";
 import { SiteFooter, SiteNav } from "./Shell";
+import { usePageMeta } from "./usePageMeta";
 
 const DEMO_API = process.env.NEXT_PUBLIC_DEMO_API_URL || "https://staging-api.oncontrol.app";
 const CYCLE_MS = 12 * 60 * 1000;
@@ -67,6 +68,7 @@ function Card({ title, icon: Icon, children, className = "" }) {
 
 function Inner() {
   const { locale } = useI18n();
+  usePageMeta("demo");
   const t = DEMO[locale] || DEMO.en;
   const [d, setD] = useState(null);
   const [err, setErr] = useState(false);

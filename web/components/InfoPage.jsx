@@ -3,6 +3,7 @@ import Link from "next/link";
 import { IconArrowRight, IconMail } from "@tabler/icons-react";
 import { I18nProvider, useI18n } from "./i18n";
 import { SiteFooter, SiteNav } from "./Shell";
+import { usePageMeta } from "./usePageMeta";
 
 function Paragraphs({ text }) {
   if (!text) return null;
@@ -83,8 +84,9 @@ function Cta({ cta }) {
   );
 }
 
-function Inner({ doc }) {
+function Inner({ doc, metaKey }) {
   const { locale } = useI18n();
+  usePageMeta(metaKey);
   const d = doc[locale] || doc.en;
   return (
     <>
@@ -115,6 +117,6 @@ function Inner({ doc }) {
   );
 }
 
-export default function InfoPage({ doc }) {
-  return <I18nProvider><Inner doc={doc} /></I18nProvider>;
+export default function InfoPage({ doc, metaKey }) {
+  return <I18nProvider><Inner doc={doc} metaKey={metaKey} /></I18nProvider>;
 }
