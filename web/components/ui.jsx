@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { LOCALES, useI18n } from "./i18n";
 import { IconCheck, IconEye, IconEyeOff, IconLogout, IconTrash, IconUser, IconWorld } from "@tabler/icons-react";
+import { isLocalizablePath, localizedPath, stripLocale } from "../lib/locale";
 import { API_URL, supabase } from "../lib/supabase";
 
 export function Logo({ href = "/" }) {
@@ -81,7 +82,21 @@ export function LangMenu({ value, onChange, label, small = false, mobileIcon = n
 
 export function LangSwitch() {
   const { locale, setLocale, t } = useI18n();
-  return <LangMenu value={locale} label={t.nav.language} mobileIcon={{ type: IconWorld }} onChange={(v) => { setLocale(v); saveAlertLanguage(v); }} />;
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const change = (next) => {
+    setLocale(next);
+    saveAlertLanguage(next);
+    if (!pathname || !isLocalizablePath(pathname)) return;
+
+    const base = stripLocale(pathname);
+    const target = localizedPath(base, next);
+    const suffix = typeof window !== "undefined" ? `${window.location.search}${window.location.hash}` : "";
+    if (`${target}${suffix}` !== `${pathname}${suffix}`) router.push(`${target}${suffix}`);
+  };
+
+  return <LangMenu value={locale} label={t.nav.language} mobileIcon={{ type: IconWorld }} onChange={change} />;
 }
 
 export function Button({ variant = "primary", className = "", ...p }) {

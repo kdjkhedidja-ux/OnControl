@@ -1,6 +1,5 @@
-// Localized page titles and meta descriptions used by the client-side language switcher.
-// Server-rendered metadata in app/*/page.jsx remains the English default for SEO; this file updates
-// the active document title and description when the visitor changes language.
+// Localized page titles and meta descriptions. Server-only source used by generateMetadata
+// and the multilingual sitemap. Do not import this from client-only metadata code.
 
 export const PAGE_META = {
   home: {

@@ -7,7 +7,6 @@ import {
 import { PRODUCT } from "../content/product";
 import { I18nProvider, useI18n } from "./i18n";
 import { DataTable, SiteFooter, SiteNav } from "./Shell";
-import { usePageMeta } from "./usePageMeta";
 import { Wire } from "./Motion";
 
 const ALLOWLIST = `{
@@ -121,7 +120,6 @@ function Section({ id, title, text, children }) {
 
 function Inner() {
   const { locale } = useI18n();
-  usePageMeta("product");
   const p = PRODUCT[locale] || PRODUCT.en;
   return (
     <>
@@ -199,6 +197,6 @@ function Inner() {
   );
 }
 
-export default function Product() {
-  return <I18nProvider><Inner /></I18nProvider>;
+export default function Product({ initialLocale = "en" }) {
+  return <I18nProvider initialLocale={initialLocale}><Inner /></I18nProvider>;
 }

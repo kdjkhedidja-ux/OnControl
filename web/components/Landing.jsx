@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { useInteractive } from "./Motion";
 import { I18nProvider, useI18n } from "./i18n";
 import { LangSwitch } from "./ui";
+import { localeHref, localizedPath } from "../lib/locale";
 import { MobileMenu, PAGE_NAV, SiteFooter } from "./Shell";
-import { usePageMeta } from "./usePageMeta";
 import { IconApi, IconArrowRight, IconBrowser, IconServer2, IconSparkles } from "@tabler/icons-react";
 
 function DemoButton({ t }) {
@@ -32,15 +32,15 @@ const PILLARS = [
   { l: 88.5, w: 11.5, t: 28, art: "a" },
 ];
 
-function Logo() {
+function Logo({ href = "/" }) {
   return (
-    <a href="#" className="flex items-center gap-2 font-medium tracking-tight" aria-label="OnControl home">
+    <Link href={href} className="flex items-center gap-2 font-medium tracking-tight" aria-label="OnControl home">
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2.4" />
         <path d="M5 12h4l2-4 2 8 2-4h4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <span>OnControl</span>
-    </a>
+    </Link>
   );
 }
 
@@ -51,9 +51,9 @@ function Nav() {
   return (
     <header className="absolute inset-x-0 top-0 z-20">
       <nav className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-6 py-5 md:px-10">
-        <Logo />
+        <Logo href={localizedPath("/", locale)} />
         <div className="hidden items-center gap-5 text-sm text-muted lg:flex xl:gap-7">
-          {links.map(([k, href]) => <Link key={k} href={href} className="hover:text-fg transition-colors">{n[k]}</Link>)}
+          {links.map(([k, href]) => <Link key={k} href={localeHref(href, locale)} className="hover:text-fg transition-colors">{n[k]}</Link>)}
         </div>
         <div className="flex items-center gap-3">
           <LangSwitch />
@@ -252,13 +252,11 @@ function DeletedNotice() {
 }
 
 function Effects() { useInteractive(); return null; }
-function HomeMeta() { usePageMeta("home"); return null; }
 
-export default function Landing() {
+export default function Landing({ initialLocale = "en" }) {
   return (
-    <I18nProvider>
+    <I18nProvider initialLocale={initialLocale}>
       <Effects />
-      <HomeMeta />
       <DeletedNotice />
       <Nav />
       <main>
