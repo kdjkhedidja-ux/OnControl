@@ -1,9 +1,10 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useInteractive } from "./Motion";
 import { I18nProvider, useI18n } from "./i18n";
 import { LangSwitch } from "./ui";
-import { SiteFooter } from "./Shell";
+import { MobileMenu, PAGE_NAV, SiteFooter } from "./Shell";
 import { IconApi, IconArrowRight, IconBrowser, IconServer2, IconSparkles } from "@tabler/icons-react";
 
 function DemoButton({ t }) {
@@ -43,16 +44,22 @@ function Logo() {
 }
 
 function Nav() {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const n = PAGE_NAV[locale] || PAGE_NAV.en;
+  const links = [["features", "/features"], ["product", "/product"], ["pricing", "/pricing"], ["docs", "/docs"], ["faq", "/faq"], ["about", "/about"], ["contact", "/contact"]];
   return (
     <header className="absolute inset-x-0 top-0 z-20">
-      <nav className="mx-auto flex max-w-[1440px] items-center justify-between px-6 py-5 md:px-10">
+      <nav className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-6 py-5 md:px-10">
         <Logo />
+        <div className="hidden items-center gap-5 text-sm text-muted lg:flex xl:gap-7">
+          {links.map(([k, href]) => <Link key={k} href={href} className="hover:text-fg transition-colors">{n[k]}</Link>)}
+        </div>
         <div className="flex items-center gap-3">
           <LangSwitch />
-          <a href="/login#signup" className="rounded-full border border-line-strong px-4 py-1.5 text-sm hover:bg-white hover:text-black transition-colors">
+          <a href="/login#signup" className="hidden rounded-full border border-line-strong px-4 py-1.5 text-sm hover:bg-white hover:text-black transition-colors sm:inline-flex">
             {t.nav.start}
           </a>
+          <MobileMenu labels={n} />
         </div>
       </nav>
     </header>

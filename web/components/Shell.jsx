@@ -6,24 +6,48 @@ import { useInteractive } from "./Motion";
 import { LangSwitch, Logo } from "./ui";
 
 export const PAGE_NAV = {
-  en: { pricing: "Pricing", product: "Product", terms: "Terms of use", privacy: "Privacy", cookies: "Cookies", start: "Get Started", updated: "Last updated", contents: "On this page" },
-  fr: { pricing: "Tarifs", product: "Produit", terms: "Conditions d’utilisation", privacy: "Confidentialité", cookies: "Cookies", start: "Commencer", updated: "Dernière mise à jour", contents: "Sur cette page" },
-  ar: { pricing: "الأسعار", product: "المنتج", terms: "شروط الاستخدام", privacy: "الخصوصية", cookies: "ملفات تعريف الارتباط", start: "ابدأ الآن", updated: "آخر تحديث", contents: "في هذه الصفحة" },
+  en: { features: "Features", product: "Product", pricing: "Pricing", docs: "Docs", faq: "FAQ", about: "About", contact: "Contact", terms: "Terms of use", privacy: "Privacy", cookies: "Cookies", start: "Get Started", menu: "Menu", updated: "Last updated", contents: "On this page" },
+  fr: { features: "Fonctionnalités", product: "Produit", pricing: "Tarifs", docs: "Docs", faq: "FAQ", about: "À propos", contact: "Contact", terms: "Conditions d’utilisation", privacy: "Confidentialité", cookies: "Cookies", start: "Commencer", menu: "Menu", updated: "Dernière mise à jour", contents: "Sur cette page" },
+  ar: { features: "المزايا", product: "المنتج", pricing: "الأسعار", docs: "الدليل", faq: "الأسئلة الشائعة", about: "حول", contact: "التواصل", terms: "شروط الاستخدام", privacy: "الخصوصية", cookies: "ملفات تعريف الارتباط", start: "ابدأ الآن", menu: "القائمة", updated: "آخر تحديث", contents: "في هذه الصفحة" },
 };
+
+const PUBLIC_LINKS = [
+  ["features", "/features"], ["product", "/product"], ["pricing", "/pricing"],
+  ["docs", "/docs"], ["faq", "/faq"], ["about", "/about"], ["contact", "/contact"],
+];
+
+export function MobileMenu({ labels }) {
+  return (
+    <details className="relative lg:hidden">
+      <summary aria-label={labels.menu} className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full border border-line-strong text-muted transition-colors hover:bg-white hover:text-black [&::-webkit-details-marker]:hidden">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+      </summary>
+      <div className="absolute end-0 top-full z-40 mt-2 w-56 rounded-2xl border border-line-strong bg-[#0c0c0e] p-1 shadow-[0_12px_40px_rgb(0_0_0/.6)]">
+        {PUBLIC_LINKS.map(([k, href]) => (
+          <Link key={k} href={href} className="block rounded-xl px-3 py-2 text-sm text-muted transition-colors hover:bg-white/10 hover:text-fg">{labels[k]}</Link>
+        ))}
+        <div className="my-1 h-px bg-line" />
+        <Link href="/login#signup" className="block rounded-xl px-3 py-2 text-sm font-medium text-fg transition-colors hover:bg-white/10">{labels.start}</Link>
+      </div>
+    </details>
+  );
+}
 
 export function SiteNav() {
   const { locale } = useI18n();
   useInteractive();
   const n = PAGE_NAV[locale] || PAGE_NAV.en;
   return (
-    <header className="border-b border-line">
-      <nav className="mx-auto flex max-w-[1240px] items-center justify-between gap-4 px-6 py-5 md:px-10">
+    <header className="relative border-b border-line">
+      <nav className="mx-auto flex max-w-[1240px] items-center justify-between gap-3 px-5 py-5 md:px-10">
         <Logo />
-        <div className="flex items-center gap-3">
-          <Link href="/product" className="hidden text-sm text-muted hover:text-fg sm:inline">{n.product}</Link>
-          <Link href="/pricing" className="hidden text-sm text-muted hover:text-fg sm:inline">{n.pricing}</Link>
+        <div className="hidden items-center gap-5 text-sm text-muted lg:flex xl:gap-6">
+          {PUBLIC_LINKS.map(([k, href]) => <Link key={k} href={href} className="hover:text-fg">{n[k]}</Link>)}
+        </div>
+        <div className="flex items-center gap-2">
           <LangSwitch />
-          <Link href="/login#signup" className="rounded-full border border-line-strong px-4 py-1.5 text-sm transition-colors hover:bg-white hover:text-black">{n.start}</Link>
+          <Link href="/login#signup" className="hidden rounded-full border border-line-strong px-4 py-1.5 text-sm transition-colors hover:bg-white hover:text-black sm:inline-flex">{n.start}</Link>
+          <MobileMenu labels={n} />
         </div>
       </nav>
     </header>
@@ -38,7 +62,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-6 py-8 text-sm text-faint md:flex-row md:items-center md:justify-between md:px-10">
         <Logo />
         <ul className="flex flex-wrap gap-x-6 gap-y-2">
-          {["product", "pricing", "terms", "privacy", "cookies"].map((k) => (
+          {["features", "product", "pricing", "docs", "faq", "about", "contact", "terms", "privacy", "cookies"].map((k) => (
             <li key={k}><Link href={`/${k}`} className="hover:text-fg">{n[k]}</Link></li>
           ))}
         </ul>
