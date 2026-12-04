@@ -7,5 +7,5 @@ export const metadata = {
 };
 
 export default function Page() {
-  return <InfoPage doc={CONTACT} />;
+  return <InfoPage doc={CONTACT} metaKey="contact" />;
 }

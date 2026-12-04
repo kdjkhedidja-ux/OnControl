@@ -112,7 +112,11 @@
     "saved": "Password updated. Opening your dashboard…",
     "linkInvalid": "This reset link is invalid or has expired. Ask for a new one.",
     "askNew": "Ask for a new link",
-    "checking": "Checking your link…"
+    "checking": "Checking your link…",
+    "agreeTo": "I have read and agree to the",
+    "and": "and",
+    "terms": "Terms of Use",
+    "privacy": "Privacy Policy"
   },
   "app": {
     "sites": "Your sites",
