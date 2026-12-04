@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { IconMail } from "@tabler/icons-react";
 import { useI18n } from "./i18n";
 import { useInteractive } from "./Motion";
+import { localeHref, localizedPath } from "../lib/locale";
 import { LangSwitch, Logo } from "./ui";
 
 export const PAGE_NAV = {
@@ -25,6 +26,7 @@ const FOOTER_GROUPS = [
 ];
 
 export function MobileMenu({ labels }) {
+  const { locale } = useI18n();
   return (
     <details className="relative lg:hidden">
       <summary aria-label={labels.menu} className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full border border-line-strong text-muted transition-colors hover:bg-white hover:text-black [&::-webkit-details-marker]:hidden">
@@ -32,7 +34,7 @@ export function MobileMenu({ labels }) {
       </summary>
       <div className="absolute end-0 top-full z-40 mt-2 w-56 rounded-2xl border border-line-strong bg-[#0c0c0e] p-1 shadow-[0_12px_40px_rgb(0_0_0/.6)]">
         {PUBLIC_LINKS.map(([k, href]) => (
-          <Link key={k} href={href} className="block rounded-xl px-3 py-2 text-sm text-muted transition-colors hover:bg-white/10 hover:text-fg">{labels[k]}</Link>
+          <Link key={k} href={localeHref(href, locale)} className="block rounded-xl px-3 py-2 text-sm text-muted transition-colors hover:bg-white/10 hover:text-fg">{labels[k]}</Link>
         ))}
         <div className="my-1 h-px bg-line" />
         <Link href="/login#signup" className="block rounded-xl px-3 py-2 text-sm font-medium text-fg transition-colors hover:bg-white/10">{labels.start}</Link>
@@ -48,9 +50,9 @@ export function SiteNav() {
   return (
     <header className="relative border-b border-line">
       <nav className="mx-auto flex max-w-[1240px] items-center justify-between gap-3 px-5 py-5 md:px-10">
-        <Logo />
+        <Logo href={localizedPath("/", locale)} />
         <div className="hidden items-center gap-5 text-sm text-muted lg:flex xl:gap-6">
-          {PUBLIC_LINKS.map(([k, href]) => <Link key={k} href={href} className="hover:text-fg">{n[k]}</Link>)}
+          {PUBLIC_LINKS.map(([k, href]) => <Link key={k} href={localeHref(href, locale)} className="hover:text-fg">{n[k]}</Link>)}
         </div>
         <div className="flex items-center gap-2">
           <LangSwitch />
@@ -70,7 +72,7 @@ export function SiteFooter() {
       <div className="mx-auto max-w-[1240px] px-6 py-12 md:px-10 md:py-16">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.25fr_repeat(4,minmax(0,1fr))] lg:gap-8">
           <div className="max-w-xs">
-            <Logo />
+            <Logo href={localizedPath("/", locale)} />
             <p className="mt-6 text-xs uppercase tracking-wider text-faint">{n.support}</p>
             <a href="mailto:support@oncontrol.app" className="mt-2 inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-fg" dir="ltr">
               <IconMail size={15} stroke={1.7} aria-hidden="true" />support@oncontrol.app
@@ -86,7 +88,7 @@ export function SiteFooter() {
                     {href.startsWith("http") ? (
                       <a href={href} className="text-muted transition-colors hover:text-fg">{n[key]}</a>
                     ) : (
-                      <Link href={href} className="text-muted transition-colors hover:text-fg">{n[key]}</Link>
+                      <Link href={localeHref(href, locale)} className="text-muted transition-colors hover:text-fg">{n[key]}</Link>
                     )}
                   </li>
                 ))}

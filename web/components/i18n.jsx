@@ -13,16 +13,15 @@ export const LOCALES = {
 
 const Ctx = createContext(null);
 
-export function I18nProvider({ children }) {
-  const [locale, setLocale] = useState("en");
+export function I18nProvider({ children, initialLocale = "en" }) {
+  const startLocale = LOCALES[initialLocale] ? initialLocale : "en";
+  const [locale, setLocale] = useState(startLocale);
 
+  // The URL-derived locale is the authority. Client-side switching on pages without
+  // a localized route (login, reset, demo, dashboard) still uses setLocale.
   useEffect(() => {
-    let saved = null;
-    try { saved = localStorage.getItem("oc-locale"); } catch {}
-    const nav = typeof navigator !== "undefined" ? navigator.language?.slice(0, 2) : null;
-    const pick = saved || (LOCALES[nav] ? nav : "en");
-    if (LOCALES[pick]) setLocale(pick);
-  }, []);
+    if (LOCALES[initialLocale] && initialLocale !== locale) setLocale(initialLocale);
+  }, [initialLocale]);
 
   useEffect(() => {
     document.documentElement.lang = locale;

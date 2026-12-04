@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
 import { IconArrowRight, IconMail } from "@tabler/icons-react";
+import { localeHref } from "../lib/locale";
 import { I18nProvider, useI18n } from "./i18n";
 import { SiteFooter, SiteNav } from "./Shell";
-import { usePageMeta } from "./usePageMeta";
 
 function Paragraphs({ text }) {
   if (!text) return null;
@@ -12,6 +12,7 @@ function Paragraphs({ text }) {
 }
 
 function Section({ s }) {
+  const { locale } = useI18n();
   return (
     <section id={s.id} className="mx-auto max-w-[1160px] scroll-mt-6 px-6 py-10 md:px-10 md:py-14">
       <h2 className="text-2xl font-medium tracking-tight md:text-3xl">{s.title}</h2>
@@ -56,7 +57,7 @@ function Section({ s }) {
         <ul className="mt-6 grid gap-2 sm:grid-cols-2">
           {s.links.map((l, i) => (
             <li key={i}>
-              <Link href={l.href} className="icard group flex items-start justify-between gap-3 rounded-xl border border-line p-4">
+              <Link href={localeHref(l.href, locale)} className="icard group flex items-start justify-between gap-3 rounded-xl border border-line p-4">
                 <span className="min-w-0">
                   <span className="font-medium">{l.label}</span>
                   {l.desc && <span className="mt-1 block text-sm leading-relaxed text-muted">{l.desc}</span>}
@@ -72,6 +73,7 @@ function Section({ s }) {
 }
 
 function Cta({ cta }) {
+  const { locale } = useI18n();
   if (!cta) return null;
   const external = /^(mailto:|https?:)/.test(cta.href);
   const cls = "inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-black hover:bg-white/85";
@@ -79,14 +81,13 @@ function Cta({ cta }) {
     <div className="mx-auto max-w-[1160px] px-6 pb-16 pt-4 md:px-10 md:pb-24">
       {external
         ? <a href={cta.href} className={cls}>{cta.label}<IconArrowRight size={16} stroke={1.8} className="rtl:rotate-180" aria-hidden="true" /></a>
-        : <Link href={cta.href} className={cls}>{cta.label}<IconArrowRight size={16} stroke={1.8} className="rtl:rotate-180" aria-hidden="true" /></Link>}
+        : <Link href={localeHref(cta.href, locale)} className={cls}>{cta.label}<IconArrowRight size={16} stroke={1.8} className="rtl:rotate-180" aria-hidden="true" /></Link>}
     </div>
   );
 }
 
-function Inner({ doc, metaKey }) {
+function Inner({ doc }) {
   const { locale } = useI18n();
-  usePageMeta(metaKey);
   const d = doc[locale] || doc.en;
   return (
     <>
@@ -117,6 +118,6 @@ function Inner({ doc, metaKey }) {
   );
 }
 
-export default function InfoPage({ doc, metaKey }) {
-  return <I18nProvider><Inner doc={doc} metaKey={metaKey} /></I18nProvider>;
+export default function InfoPage({ doc, initialLocale = "en" }) {
+  return <I18nProvider initialLocale={initialLocale}><Inner doc={doc} /></I18nProvider>;
 }

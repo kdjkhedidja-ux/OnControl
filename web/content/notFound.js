@@ -2,6 +2,7 @@
 export const NOT_FOUND = {
   en: {
     code: "404",
+    metaTitle: "Page not found — OnControl",
     title: "This page is not here.",
     body: "The address may have changed, or the page may never have existed. Use the links below to get back on track.",
     home: "Back to home",
@@ -16,6 +17,7 @@ export const NOT_FOUND = {
   },
   fr: {
     code: "404",
+    metaTitle: "Page introuvable — OnControl",
     title: "Cette page n’est pas ici.",
     body: "L’adresse a peut-être changé, ou la page n’a peut-être jamais existé. Utilisez les liens ci-dessous pour reprendre votre parcours.",
     home: "Retour à l’accueil",
@@ -30,6 +32,7 @@ export const NOT_FOUND = {
   },
   ar: {
     code: "404",
+    metaTitle: "الصفحة غير موجودة — OnControl",
     title: "هذه الصفحة غير موجودة.",
     body: "قد يكون العنوان قد تغيّر، أو ربما لم توجد الصفحة قط. استخدم الروابط أدناه للعودة إلى المسار الصحيح.",
     home: "العودة إلى الرئيسية",

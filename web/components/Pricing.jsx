@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { I18nProvider, useI18n } from "./i18n";
 import { IntervalSwitch, PLAN_TEXT, PlanCards } from "./Plans";
 import { SiteFooter, SiteNav } from "./Shell";
-import { usePageMeta } from "./usePageMeta";
 import { supabase } from "../lib/supabase";
 
 const COPY = {
@@ -15,7 +14,6 @@ const COPY = {
 
 function Inner() {
   const { locale } = useI18n();
-  usePageMeta("pricing");
   const c = COPY[locale] || COPY.en;
   const names = (PLAN_TEXT[locale] || PLAN_TEXT.en).names;
   const [limits, setLimits] = useState([]);
@@ -43,6 +41,6 @@ function Inner() {
   );
 }
 
-export default function Pricing() {
-  return <I18nProvider><Inner /></I18nProvider>;
+export default function Pricing({ initialLocale = "en" }) {
+  return <I18nProvider initialLocale={initialLocale}><Inner /></I18nProvider>;
 }
