@@ -192,10 +192,35 @@ async def apply_subscription(sub: dict):
 @router.post("/stripe/webhook")
 async def webhook(request: Request, stripe_signature: str | None = Header(None)):
     payload = await request.body()
-    if not verify_signature(payload, stripe_signature, config.STRIPE_WEBHOOK_SECRET):
+    try:
+        event = json.loads(payload)
+    except (UnicodeDecodeError, ValueError):
+        raise HTTPException(400, "invalid payload")
+    if not isinstance(event, dict):
+        raise HTTPException(400, "invalid payload")
+
+    livemode = event.get("livemode")
+    if not isinstance(livemode, bool):
+        raise HTTPException(400, "invalid event")
+
+    data = event.get("data")
+    obj = data.get("object") if isinstance(data, dict) else None
+    if not isinstance(obj, dict) or not isinstance(event.get("type"), str):
+        raise HTTPException(400, "invalid event")
+
+    # Choose the secret from the event mode only after parsing; the payload is still
+    # untrusted until its Stripe signature is verified below.
+    secret = config.STRIPE_WEBHOOK_SECRET if livemode else config.STRIPE_TEST_WEBHOOK_SECRET
+    if not verify_signature(payload, stripe_signature, secret):
         raise HTTPException(400, "bad signature")
-    event = json.loads(payload)
-    kind, obj = event.get("type"), event.get("data", {}).get("object", {})
+
+    # Verified test events are acknowledged and deliberately ignored: they must never
+    # change a real profile or subscription in production.
+    if not livemode:
+        log.info("ignored verified Stripe test webhook")
+        return {"received": True, "ignored": True}
+
+    kind = event["type"]
     if kind in ("customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted"):
         await apply_subscription(obj)
     elif kind == "checkout.session.completed" and obj.get("subscription"):
