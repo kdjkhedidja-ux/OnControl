@@ -71,4 +71,7 @@ async def delete(table: str, match: dict) -> None:
 async def rpc(fn: str, args: dict) -> list[dict]:
     r = await client().post(f"/rpc/{fn}", json=args)
     r.raise_for_status()
+    # PostgREST may answer 204 or an empty body for functions returning void.
+    if r.status_code == 204 or not r.content:
+        return []
     return r.json()
